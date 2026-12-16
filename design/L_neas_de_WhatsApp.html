@@ -1,0 +1,300 @@
+<!DOCTYPE html><html lang="es-AR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Líneas de WhatsApp — Vértice CRM</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c4b34cc1b0e64e28===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'canvas': '#09090B',
+        'on-canvas': '#FAFAFA',
+        'surface-1': '#111114',
+        'on-surface-1': '#FAFAFA',
+        'surface-2': '#16161A',
+        'on-surface-2': '#FAFAFA',
+        'surface-3': '#1C1C22',
+        'on-surface-3': '#FAFAFA',
+        'accent': '#7C3AED',
+        'on-accent': '#FFFFFF',
+        'accent-soft': '#A78BFA',
+        'on-accent-soft': '#09090B',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'warning': '#F59E0B',
+        'on-warning': '#1C1917',
+        'danger': '#EF4444',
+        'on-danger': '#1C1C1C',
+        'info': '#3B82F6',
+        'on-info': '#1E1E1E',
+        'text-1': '#FAFAFA',
+        'text-2': '#A1A1AA',
+        'text-3': '#71717A',
+        'border-subtle': '#222229',
+        'border-strong': '#2E2E38',
+      },
+      borderRadius: {
+        'control': '6px',
+        'card': '10px',
+        'modal': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'kpi': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'kpi-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-canvas text-text-1 font-body">
+  <div class="min-h-screen flex bg-canvas text-text-1">
+    <!-- Sidebar compartido -->
+    <aside class="w-[240px] shrink-0 min-h-screen bg-surface-1 border-r border-border-subtle flex flex-col justify-between">
+      <div>
+        <div class="h-14 px-gutter-md border-b border-border-subtle flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="h-8 w-8 rounded-control bg-accent text-on-accent font-headline text-headline-sm flex items-center justify-center">V</span>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-1">Vértice</span>
+            <span data-design-text-token="label-sm" class="rounded-control bg-surface-3 px-gutter-xs py-0.5 font-label text-label-sm text-text-2">CRM</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-text-3" aria-hidden="true">left_panel_close</span>
+        </div>
+        <div class="p-gutter-md border-b border-border-subtle flex flex-col gap-gutter-sm">
+          <div class="h-8 px-gutter-sm rounded-control border border-border-strong bg-surface-2 flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-1">Todas las redes</span>
+            <span class="material-symbols-outlined text-[16px] text-text-2" aria-hidden="true">expand_more</span>
+          </div>
+          <div class="h-8 px-gutter-sm rounded-control border border-border-subtle bg-surface-2 flex items-center justify-between">
+            <span class="flex items-center gap-gutter-sm text-text-2">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Buscar...</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-2">⌘K</span>
+          </div>
+        </div>
+        <nav aria-label="Navegación principal" class="p-gutter-sm flex flex-col gap-gutter-xs">
+          <a href="#" class="h-9 px-gutter-sm rounded-control text-text-2 hover:bg-surface-2 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-text-2" aria-hidden="true">inbox</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Bandeja de entrada</span>
+          </a>
+          <a href="#" class="h-9 px-gutter-sm rounded-control text-text-2 hover:bg-surface-2 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-text-2" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Comprobantes</span>
+            <span data-design-text-token="label-sm" class="rounded-full bg-accent px-gutter-sm py-0.5 font-label text-label-sm text-on-accent tabular-nums">10</span>
+          </a>
+          <a href="#" class="h-9 px-gutter-sm rounded-control text-text-2 hover:bg-surface-2 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-text-2" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Rendimiento</span>
+          </a>
+          <a href="#" class="h-9 px-gutter-sm rounded-control bg-surface-3 border-l-2 border-accent text-text-1 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-accent-soft" aria-hidden="true">call</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1 truncate">Líneas de WhatsApp</span>
+            <span data-design-text-token="label-sm" class="rounded-full bg-danger px-gutter-sm py-0.5 font-label text-label-sm text-on-danger tabular-nums">2</span>
+          </a>
+          <a href="#" class="h-9 px-gutter-sm rounded-control text-text-2 hover:bg-surface-2 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-text-2" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Agentes y actividad</span>
+          </a>
+          <a href="#" class="h-9 px-gutter-sm rounded-control text-text-2 hover:bg-surface-2 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-text-2" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Configuración</span>
+          </a>
+        </nav>
+      </div>
+      <div class="p-gutter-md border-t border-border-subtle flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="h-8 w-8 rounded-full bg-surface-3 border border-border-strong flex items-center justify-center font-headline text-label-sm text-accent-soft">FR</span>
+          <div class="min-w-0 flex-1">
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-1 truncate">Franco Rinaldi</p>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-success flex items-center gap-gutter-xs">
+              <span class="h-2 w-2 rounded-full bg-success"></span> Disponible
+            </p>
+          </div>
+        </div>
+        <div class="h-7 px-gutter-sm rounded-control border border-border-strong bg-surface-2 flex items-center justify-between">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Ver como: Dueño</span>
+          <span class="material-symbols-outlined text-[14px] text-text-2" aria-hidden="true">expand_more</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Líneas -->
+    <main class="flex-1 min-w-0 p-gutter-xl flex flex-col gap-gutter-lg">
+      <header class="flex items-center justify-between gap-gutter-lg">
+        <div>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-1">Líneas de WhatsApp</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-2 tabular-nums">6 activas · 4 funcionando · 2 con problemas · 1 archivada</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" class="h-8 px-gutter-md rounded-control border border-border-strong bg-surface-2 font-label text-label-lg text-text-1">Actualizar estado</button>
+          <button type="button" class="h-8 px-gutter-md rounded-control border border-border-strong bg-surface-2 font-label text-label-lg text-text-1">Conectar por QR</button>
+          <button type="button" class="h-8 px-gutter-md rounded-control bg-accent font-label text-label-lg text-on-accent">Conectar línea</button>
+        </div>
+      </header>
+
+      <div class="inline-flex self-start rounded-control border border-border-subtle bg-surface-1 p-gutter-xs gap-gutter-xs">
+        <span data-design-text-token="label-sm" class="rounded-control bg-accent px-gutter-sm py-gutter-xs font-label text-label-sm text-on-accent tabular-nums">Activas (6)</span>
+        <span data-design-text-token="label-sm" class="rounded-control px-gutter-sm py-gutter-xs font-label text-label-sm text-text-2 tabular-nums">Archivadas (1)</span>
+      </div>
+
+      <!-- Grid 3 columnas de tarjetas de líneas -->
+      <section class="grid grid-cols-3 gap-gutter-lg items-stretch">
+        <!-- Línea funcionando -->
+        <article class="rounded-card border border-border-subtle bg-surface-1 p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-1 flex items-center gap-gutter-xs">
+                  <span class="h-2 w-2 rounded-full bg-success"></span> Atmósfera 01
+                </h2>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 tabular-nums">+54 9 11 5239-9868 · Red principal</p>
+              </div>
+              <span data-design-text-token="label-sm" class="rounded-control border border-success bg-surface-2 px-gutter-sm py-0.5 font-label text-label-sm text-success">Funcionando</span>
+            </div>
+            <div class="rounded-control border border-border-subtle bg-surface-2 p-gutter-md grid grid-cols-2 gap-gutter-md">
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Calidad</span>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg text-success">Alta</p>
+              </div>
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Límite diario</span>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg text-text-1 tabular-nums">112 / 250 día</p>
+                <div class="mt-1 h-1.5 w-full rounded-full bg-surface-3"><div class="h-full w-2/5 rounded-full bg-accent"></div></div>
+              </div>
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Nombre WA</span>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-warning">En revisión</p>
+              </div>
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Chats</span>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-1 tabular-nums">149 · 16/12</p>
+              </div>
+            </div>
+          </div>
+          <div class="border-t border-border-subtle pt-gutter-sm flex items-center justify-end gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Revisar</span>
+          </div>
+        </article>
+
+        <!-- Línea Zernio con problemas -->
+        <article class="rounded-card border border-border-subtle bg-surface-1 p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-1 flex items-center gap-gutter-xs">
+                  <span class="h-2 w-2 rounded-full bg-danger"></span> Atmósfera 03
+                </h2>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 tabular-nums">+54 9 11 5236-8724 · Red principal</p>
+              </div>
+              <span data-design-text-token="label-sm" class="rounded-control border border-danger bg-surface-2 px-gutter-sm py-0.5 font-label text-label-sm text-danger">Con problemas</span>
+            </div>
+            <div class="rounded-control border border-border-subtle bg-surface-2 p-gutter-md grid grid-cols-2 gap-gutter-md">
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Calidad</span>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg text-warning">Media</p>
+              </div>
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Límite diario</span>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg text-text-2">Sin dato</p>
+              </div>
+            </div>
+            <div class="rounded-control border border-danger bg-surface-2 p-gutter-sm">
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-1">Esta línea ya no aparece en Zernio (se desconectó o se borró).</p>
+            </div>
+          </div>
+          <div class="border-t border-border-subtle pt-gutter-sm flex items-center justify-between">
+            <button type="button" class="h-8 px-gutter-md rounded-control bg-accent font-label text-label-lg text-on-accent">Reconectar</button>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Revisar</span>
+          </div>
+        </article>
+
+        <!-- Línea Meta Offline -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-card border border-border-subtle bg-surface-1 p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div>
+                <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-1 flex items-center gap-gutter-xs">
+                  <span class="h-2 w-2 rounded-full bg-danger"></span> Atmósfera 04 (Meta)
+                </h2>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 tabular-nums">+54 9 11 5236-8736 · Red principal</p>
+              </div>
+              <span data-design-text-token="label-sm" class="rounded-control border border-danger bg-surface-2 px-gutter-sm py-0.5 font-label text-label-sm text-danger">Con problemas</span>
+            </header>
+            <div class="rounded-control border border-border-subtle bg-surface-2 p-gutter-md grid grid-cols-2 gap-gutter-md">
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Calidad</span>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg text-danger">Baja</p>
+              </div>
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Límite diario</span>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg text-text-1 tabular-nums">84 / 100 día</p>
+              </div>
+            </div>
+            <div class="rounded-control border border-danger bg-surface-2 p-gutter-sm">
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-1">Meta tiene el número desconectado (&#34;Offline&#34;): los mensajes quedan con una sola tilde.</p>
+            </div>
+          </div>
+          <footer class="border-t border-border-subtle pt-gutter-sm flex items-center gap-gutter-sm">
+            <button type="button" class="h-8 px-gutter-md rounded-control bg-accent font-label text-label-lg text-on-accent">Re-registrar</button>
+            <button type="button" class="h-8 px-gutter-md rounded-control border border-border-strong bg-surface-2 font-label text-label-lg text-text-1">Reconectar</button>
+          </footer>
+        </article>
+      </section>
+
+      <!-- Bloque Cómo funciona -->
+      <section class="rounded-card border border-border-subtle bg-surface-1 p-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div>
+          <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-text-1">Cómo funciona el monitoreo de líneas</h3>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-2">Si Meta marca un número como Offline aparece Re-registrar; si cae la calidad conviene bajar el ritmo.</p>
+        </div>
+        <button type="button" class="h-8 px-gutter-md rounded-control border border-border-strong bg-surface-2 font-label text-label-lg text-text-1 whitespace-nowrap shrink-0">Verificar webhook de Zernio</button>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

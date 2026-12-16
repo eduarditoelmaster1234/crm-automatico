@@ -1,0 +1,345 @@
+<!DOCTYPE html><html lang="es-AR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rendimiento — Vértice CRM</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c4b34cc1b0e64e28===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'canvas': '#09090B',
+        'on-canvas': '#FAFAFA',
+        'surface-1': '#111114',
+        'on-surface-1': '#FAFAFA',
+        'surface-2': '#16161A',
+        'on-surface-2': '#FAFAFA',
+        'surface-3': '#1C1C22',
+        'on-surface-3': '#FAFAFA',
+        'accent': '#7C3AED',
+        'on-accent': '#FFFFFF',
+        'accent-soft': '#A78BFA',
+        'on-accent-soft': '#09090B',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'warning': '#F59E0B',
+        'on-warning': '#1C1917',
+        'danger': '#EF4444',
+        'on-danger': '#1C1C1C',
+        'info': '#3B82F6',
+        'on-info': '#1E1E1E',
+        'text-1': '#FAFAFA',
+        'text-2': '#A1A1AA',
+        'text-3': '#71717A',
+        'border-subtle': '#222229',
+        'border-strong': '#2E2E38',
+      },
+      borderRadius: {
+        'control': '6px',
+        'card': '10px',
+        'modal': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'kpi': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'kpi-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-canvas text-text-1 font-body">
+  <div class="min-h-screen flex bg-canvas text-text-1">
+    <!-- Sidebar compartido -->
+    <aside class="w-[240px] shrink-0 min-h-screen bg-surface-1 border-r border-border-subtle flex flex-col justify-between">
+      <div>
+        <div class="h-14 px-gutter-md border-b border-border-subtle flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="h-8 w-8 rounded-control bg-accent text-on-accent font-headline text-headline-sm flex items-center justify-center">V</span>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-1">Vértice</span>
+            <span data-design-text-token="label-sm" class="rounded-control bg-surface-3 px-gutter-xs py-0.5 font-label text-label-sm text-text-2">CRM</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-text-3" aria-hidden="true">left_panel_close</span>
+        </div>
+        <div class="p-gutter-md border-b border-border-subtle flex flex-col gap-gutter-sm">
+          <div class="h-8 px-gutter-sm rounded-control border border-border-strong bg-surface-2 flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-1">Todas las redes</span>
+            <span class="material-symbols-outlined text-[16px] text-text-2" aria-hidden="true">expand_more</span>
+          </div>
+          <div class="h-8 px-gutter-sm rounded-control border border-border-subtle bg-surface-2 flex items-center justify-between">
+            <span class="flex items-center gap-gutter-sm text-text-2">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Buscar...</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-2">⌘K</span>
+          </div>
+        </div>
+        <nav aria-label="Navegación principal" class="p-gutter-sm flex flex-col gap-gutter-xs">
+          <a href="#" class="h-9 px-gutter-sm rounded-control text-text-2 hover:bg-surface-2 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-text-2" aria-hidden="true">inbox</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Bandeja de entrada</span>
+          </a>
+          <a href="#" class="h-9 px-gutter-sm rounded-control text-text-2 hover:bg-surface-2 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-text-2" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Comprobantes</span>
+            <span data-design-text-token="label-sm" class="rounded-full bg-accent px-gutter-sm py-0.5 font-label text-label-sm text-on-accent tabular-nums">10</span>
+          </a>
+          <a href="#" class="h-9 px-gutter-sm rounded-control bg-surface-3 border-l-2 border-accent text-text-1 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-accent-soft" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Rendimiento</span>
+          </a>
+          <a href="#" class="h-9 px-gutter-sm rounded-control text-text-2 hover:bg-surface-2 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-text-2" aria-hidden="true">call</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Líneas de WhatsApp</span>
+            <span data-design-text-token="label-sm" class="rounded-full bg-danger px-gutter-sm py-0.5 font-label text-label-sm text-on-danger tabular-nums">2</span>
+          </a>
+          <a href="#" class="h-9 px-gutter-sm rounded-control text-text-2 hover:bg-surface-2 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-text-2" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Agentes y actividad</span>
+          </a>
+          <a href="#" class="h-9 px-gutter-sm rounded-control text-text-2 hover:bg-surface-2 flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-text-2" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg flex-1">Configuración</span>
+          </a>
+        </nav>
+      </div>
+      <div class="p-gutter-md border-t border-border-subtle flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="h-8 w-8 rounded-full bg-surface-3 border border-border-strong flex items-center justify-center font-headline text-label-sm text-accent-soft">FR</span>
+          <div class="min-w-0 flex-1">
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-1 truncate">Franco Rinaldi</p>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-success flex items-center gap-gutter-xs">
+              <span class="h-2 w-2 rounded-full bg-success"></span> Disponible
+            </p>
+          </div>
+        </div>
+        <div class="h-7 px-gutter-sm rounded-control border border-border-strong bg-surface-2 flex items-center justify-between">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Ver como: Dueño</span>
+          <span class="material-symbols-outlined text-[14px] text-text-2" aria-hidden="true">expand_more</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Rendimiento -->
+    <main class="flex-1 min-w-0 p-gutter-xl flex flex-col gap-gutter-lg">
+      <header class="flex items-center justify-between gap-gutter-lg">
+        <div>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-1">Rendimiento</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-2">Métricas derivadas en tiempo real de cargas, retiros, anuncios y equipo.</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <div class="h-8 px-gutter-sm rounded-control border border-border-strong bg-surface-1 flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-1">Todas las redes</span>
+            <span class="material-symbols-outlined text-[16px] text-text-2" aria-hidden="true">expand_more</span>
+          </div>
+          <div class="inline-flex rounded-control border border-border-subtle bg-surface-1 p-gutter-xs gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs font-label text-label-sm text-text-2">Hoy</span>
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs font-label text-label-sm text-text-2">7 días</span>
+            <span data-design-text-token="label-sm" class="rounded-control bg-accent px-gutter-sm py-gutter-xs font-label text-label-sm text-on-accent">30 días</span>
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs font-label text-label-sm text-text-2">Este mes</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Bento jerárquico -->
+      <section class="grid grid-cols-12 gap-gutter-lg items-stretch">
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-5 rounded-card border border-border-strong bg-surface-1 p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 uppercase">Neto (cargado − retirado)</span>
+            <p data-design-text-token="kpi-lg" class="font-kpi text-kpi-lg text-text-1 tabular-nums">$ 648.500</p>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">+18,4% vs. período anterior</span>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-md border-t border-border-subtle pt-gutter-md">
+            <div>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Total cargado</p>
+              <p data-design-text-token="headline-sm" class="font-headline text-headline-sm text-success tabular-nums">$ 892.000</p>
+            </div>
+            <div>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Retiros pagados</p>
+              <p data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-1 tabular-nums">$ 243.500</p>
+            </div>
+          </div>
+        </article>
+
+        <div class="col-span-7 grid grid-cols-3 gap-gutter-md items-stretch">
+          <article class="rounded-card border border-border-subtle bg-surface-1 p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 uppercase">Dinero</span>
+            <div>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Total cargado</p>
+              <p data-design-text-token="headline-md" class="font-headline text-headline-md text-text-1 tabular-nums">$ 892.000</p>
+            </div>
+            <div class="border-t border-border-subtle pt-gutter-sm">
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Bonos otorgados</p>
+              <p data-design-text-token="label-lg" class="font-label text-label-lg text-text-1 tabular-nums">$ 24.000</p>
+            </div>
+          </article>
+
+          <article class="rounded-card border border-border-subtle bg-surface-1 p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 uppercase">Adquisición</span>
+            <div>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Chat → 1ª carga</p>
+              <p data-design-text-token="headline-md" class="font-headline text-headline-md text-text-1 tabular-nums">39,3%</p>
+            </div>
+            <div class="grid grid-cols-2 gap-gutter-sm border-t border-border-subtle pt-gutter-sm">
+              <div>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Chats</p>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg text-text-1 tabular-nums">28</p>
+              </div>
+              <div>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Usuarios</p>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg text-text-1 tabular-nums">21</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="rounded-card border border-border-subtle bg-surface-1 p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 uppercase">Operación</span>
+            <div>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Cargas totales</p>
+              <p data-design-text-token="headline-md" class="font-headline text-headline-md text-text-1 tabular-nums">18</p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 tabular-nums">Ticket prom. $ 49.555</p>
+            </div>
+            <div class="border-t border-border-subtle pt-gutter-sm">
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-2">Pendientes</p>
+              <p data-design-text-token="label-lg" class="font-label text-label-lg text-warning tabular-nums">10</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Gráfico + Embudo -->
+      <section class="grid grid-cols-12 gap-gutter-lg">
+        <article class="col-span-7 rounded-card border border-border-subtle bg-surface-1 p-gutter-lg flex flex-col gap-gutter-md">
+          <div>
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-1">Cargado por día</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-2 tabular-nums">Suma diaria equivalente al total cargado ($ 892.000)</p>
+          </div>
+          <svg viewBox="0 0 560 180" class="w-full" role="img" aria-label="Gráfico de cargado por día">
+            <line x1="40" y1="30" x2="540" y2="30" stroke="#222229"></line>
+            <line x1="40" y1="75" x2="540" y2="75" stroke="#222229"></line>
+            <line x1="40" y1="120" x2="540" y2="120" stroke="#222229"></line>
+            <line x1="40" y1="155" x2="540" y2="155" stroke="#222229"></line>
+            <path d="M40,140 C110,120 150,90 210,105 C270,120 320,55 380,68 C440,80 480,36 540,48 L540,155 L40,155 Z" fill="#7C3AED" fill-opacity="0.18"></path>
+            <path d="M40,140 C110,120 150,90 210,105 C270,120 320,55 380,68 C440,80 480,36 540,48" fill="none" stroke="#A78BFA" stroke-width="2.5" stroke-linecap="round"></path>
+            <text x="6" y="34" fill="#71717A" font-size="10">$ 120k</text>
+            <text x="6" y="79" fill="#71717A" font-size="10">$ 80k</text>
+            <text x="6" y="124" fill="#71717A" font-size="10">$ 40k</text>
+            <text x="40" y="172" fill="#71717A" font-size="10">17/11</text>
+            <text x="200" y="172" fill="#71717A" font-size="10">27/11</text>
+            <text x="360" y="172" fill="#71717A" font-size="10">07/12</text>
+            <text x="510" y="172" fill="#71717A" font-size="10">16/12</text>
+          </svg>
+        </article>
+
+        <article class="col-span-5 rounded-card border border-border-subtle bg-surface-1 p-gutter-lg flex flex-col gap-gutter-md">
+          <div>
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-1">Embudo de conversión</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-2">Conversión paso a paso y acumulada.</p>
+          </div>
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex justify-between"><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-1">Chats nuevos</span><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-1 tabular-nums">28</span></div>
+              <div class="h-2.5 w-full rounded-full bg-surface-3"><div class="h-full w-full rounded-full bg-accent"></div></div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex justify-between"><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-1">Usuarios creados</span><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 tabular-nums">21 (75% paso)</span></div>
+              <div class="h-2.5 w-full rounded-full bg-surface-3"><div class="h-full w-3/4 rounded-full bg-accent"></div></div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex justify-between"><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-1">Primera carga</span><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 tabular-nums">11 (52% paso)</span></div>
+              <div class="h-2.5 w-full rounded-full bg-surface-3"><div class="h-full w-2/5 rounded-full bg-accent"></div></div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex justify-between"><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-1">Recargas</span><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 tabular-nums">7 (64% paso)</span></div>
+              <div class="h-2.5 w-full rounded-full bg-surface-3"><div class="h-full w-1/4 rounded-full bg-accent"></div></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Tabla Por anuncio -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-1">Por anuncio</h2>
+        <div class="w-full overflow-x-auto rounded-card border border-border-subtle bg-surface-1">
+          <table class="w-full border-collapse text-left">
+            <thead class="border-b border-border-subtle bg-surface-2">
+              <tr>
+                <th scope="col" class="px-gutter-md py-gutter-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 uppercase">Anuncio</span></th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 uppercase">Chats</span></th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 uppercase">1ª carga</span></th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 uppercase">Conv.</span></th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 uppercase">Cargado</span></th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 uppercase">Retirado</span></th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="label-sm" class="font-label text-label-sm text-text-2 uppercase">Neto</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-subtle">
+              <tr>
+                <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-1">IG Reels · Bono Bienvenida</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-1 tabular-nums">142</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-1 tabular-nums">5</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-2 tabular-nums">3,5%</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="body-sm" class="font-body text-body-sm text-success tabular-nums">$ 395.000</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-2 tabular-nums">$ 112.000</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="label-lg" class="font-label text-label-lg text-text-1 tabular-nums">$ 283.000</span></td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-1">Meta Search · Carga Rápida</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-1 tabular-nums">108</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-1 tabular-nums">4</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-2 tabular-nums">3,7%</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="body-sm" class="font-body text-body-sm text-success tabular-nums">$ 285.000</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="body-sm" class="font-body text-body-sm text-text-2 tabular-nums">$ 74.500</span></td>
+                <td class="px-gutter-md py-gutter-sm text-right"><span data-design-text-token="label-lg" class="font-label text-label-lg text-text-1 tabular-nums">$ 210.500</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

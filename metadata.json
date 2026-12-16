@@ -1,0 +1,6 @@
+{
+  "name": "Vértice CRM",
+  "description": "CRM operativo para gestión de conversaciones por WhatsApp, auditoría de comprobantes con IA, rendimiento y líneas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
