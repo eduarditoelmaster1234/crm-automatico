@@ -1,6 +1,6 @@
 {
-  "name": "Vértice CRM",
-  "description": "CRM operativo para gestión de conversaciones por WhatsApp, auditoría de comprobantes con IA, rendimiento y líneas.",
+  "name": "Vértice Casino CRM",
+  "description": "Plataforma todo-en-uno para operación de cajeros iGaming / Casino VIP, auditoría IA, Meta CAPI nativo, tracking de clics, líneas WhatsApp y gestión de días.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

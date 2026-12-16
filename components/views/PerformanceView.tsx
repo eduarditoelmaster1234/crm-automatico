@@ -1,15 +1,38 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { NetworkFilter, PerformancePeriod } from '@/lib/types';
-import { formatARS, getPerformanceDataset } from '@/lib/seed-data';
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
+import {
+  Calculator,
+  TrendingUp,
+  ArrowUpRight,
+  ChevronRight,
+  Crown,
+  Sparkles,
+} from 'lucide-react';
+import {
+  AgentItem,
+  NetworkFilter,
+  PerformancePeriod,
+} from '@/lib/types';
+import { formatMoney, getPerformanceDataset } from '@/lib/seed-data';
 
 interface PerformanceViewProps {
   networkFilter: NetworkFilter;
-  onChangeNetwork: (network: NetworkFilter) => void;
-  livePendingCount: number;
+  onChangeNetwork: (n: NetworkFilter) => void;
+  agents: AgentItem[];
   liveApprovedDelta: number;
+  currency: 'ARS' | 'USD';
+  usdRate: number;
+  onOpenRoasCalculator: () => void;
 }
 
 const PERIODS: PerformancePeriod[] = ['Hoy', '7 días', '30 días', 'Este mes'];
@@ -17,97 +40,116 @@ const PERIODS: PerformancePeriod[] = ['Hoy', '7 días', '30 días', 'Este mes'];
 export default function PerformanceView({
   networkFilter,
   onChangeNetwork,
-  livePendingCount,
+  agents,
   liveApprovedDelta,
+  currency,
+  usdRate,
+  onOpenRoasCalculator,
 }: PerformanceViewProps) {
   const [period, setPeriod] = useState<PerformancePeriod>('30 días');
-  const [hoveredPointIdx, setHoveredPointIdx] = useState<number | null>(null);
 
-  const dataset = useMemo(() => {
-    const base = getPerformanceDataset(period, networkFilter);
-    return {
-      ...base,
-      pendingCount: livePendingCount,
-      totalLoaded: base.totalLoaded + liveApprovedDelta,
-      net: base.net + liveApprovedDelta,
-    };
-  }, [period, networkFilter, livePendingCount, liveApprovedDelta]);
+  const data = useMemo(
+    () => getPerformanceDataset(period, networkFilter),
+    [period, networkFilter]
+  );
 
-  // Build smooth SVG path from chartPoints
-  const chartGeometry = useMemo(() => {
-    const pts = dataset.chartPoints;
-    const minX = 40;
-    const maxX = 540;
-    const minY = 30;
-    const maxY = 155;
-    const maxVal = Math.max(120000, ...pts.map((p) => p.value * 1.12));
+  const liveNet = data.net + liveApprovedDelta;
+  const liveTotalLoaded = data.totalLoaded + liveApprovedDelta;
+  const liveRoas =
+    data.adSpend > 0 ? +(liveTotalLoaded / data.adSpend).toFixed(1) : data.roas;
 
-    const coords = pts.map((p, idx) => {
-      const x =
-        pts.length === 1
-          ? minX
-          : minX + (idx / (pts.length - 1)) * (maxX - minX);
-      const y = maxY - (p.value / maxVal) * (maxY - minY);
-      return { x, y, ...p };
-    });
-
-    if (coords.length === 0) {
-      return { linePath: '', areaPath: '', coords: [], yTicks: [120, 80, 40] };
+  const chartData = useMemo(() => {
+    if (liveApprovedDelta === 0 || data.chartPoints.length === 0) {
+      return data.chartPoints;
     }
+    return data.chartPoints.map((pt, idx) =>
+      idx === data.chartPoints.length - 1
+        ? { ...pt, cargado: pt.cargado + liveApprovedDelta }
+        : pt
+    );
+  }, [data.chartPoints, liveApprovedDelta]);
 
-    let linePath = `M${coords[0].x},${coords[0].y}`;
-    for (let i = 0; i < coords.length - 1; i++) {
-      const p0 = coords[i];
-      const p1 = coords[i + 1];
-      const midX = (p0.x + p1.x) / 2;
-      linePath += ` C${midX},${p0.y} ${midX},${p1.y} ${p1.x},${p1.y}`;
-    }
+  const scopedAgents = useMemo(() => {
+    const list =
+      networkFilter === 'all'
+        ? agents
+        : agents.filter((a) => a.network === networkFilter);
+    return [...list].sort((a, b) => b.loadedToday - a.loadedToday);
+  }, [agents, networkFilter]);
 
-    const areaPath = `${linePath} L${coords[coords.length - 1].x},${maxY} L${coords[0].x},${maxY} Z`;
-
-    const topK = Math.round(maxVal / 1000);
-    const yTicks = [topK, Math.round(topK * 0.66), Math.round(topK * 0.33)];
-
-    return { linePath, areaPath, coords, yTicks };
-  }, [dataset.chartPoints]);
+  const funnelSteps = [
+    {
+      label: 'Clics en landing',
+      value: data.funnel.clicks,
+      pct: '100%',
+      accent: 'text-text-1 border-white/[0.08]',
+    },
+    {
+      label: 'Chats iniciados',
+      value: data.funnel.chats,
+      pct: `${Math.round((data.funnel.chats / data.funnel.clicks) * 100)}%`,
+      accent: 'text-text-1 border-white/[0.08]',
+    },
+    {
+      label: 'Usuarios creados',
+      value: data.funnel.usersCreated,
+      pct: `${Math.round((data.funnel.usersCreated / data.funnel.chats) * 100)}%`,
+      accent: 'text-text-1 border-white/[0.08]',
+    },
+    {
+      label: '1ª Carga',
+      value: data.funnel.firstCharge,
+      pct: `${Math.round((data.funnel.firstCharge / data.funnel.chats) * 100)}%`,
+      accent: 'text-gold border-gold/30',
+    },
+    {
+      label: 'Recargas VIP',
+      value: data.funnel.recharges,
+      pct: `${Math.round((data.funnel.recharges / data.funnel.firstCharge) * 100)}%`,
+      accent: 'text-emerald border-emerald/30',
+    },
+  ];
 
   return (
-    <main className="flex-1 min-w-0 p-6 flex flex-col gap-4">
+    <main className="flex-1 h-screen overflow-y-auto p-6 flex flex-col gap-5">
+      {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-headline text-[24px] leading-[32px] tracking-[-0.3px] font-semibold text-text-1">
-            Rendimiento
+          <h1 className="font-headline text-[22px] font-semibold tracking-tight text-text-1">
+            Rendimiento & ROAS
           </h1>
-          <p className="font-body text-[13px] text-text-2">
-            Métricas derivadas en tiempo real de cargas, retiros, anuncios y
-            equipo.
+          <p className="text-[13px] text-text-2 mt-0.5">
+            Atribución en tiempo real desde clics de campaña hasta recargas VIP
+            y eventos Meta CAPI.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <select
-              value={networkFilter}
-              onChange={(e) =>
-                onChangeNetwork(e.target.value as NetworkFilter)
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Selector de red rápido */}
+          <div className="inline-flex rounded-lg border border-white/[0.06] bg-surface-1 p-1 gap-1">
+            {(['all', 'Red Principal', 'VIP Norte'] as NetworkFilter[]).map(
+              (net) => {
+                const active = networkFilter === net;
+                return (
+                  <button
+                    key={net}
+                    type="button"
+                    onClick={() => onChangeNetwork(net)}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-all ${
+                      active
+                        ? 'bg-surface-3 text-gold border border-gold/25'
+                        : 'text-text-2 hover:text-text-1'
+                    }`}
+                  >
+                    {net === 'all' ? 'Todas' : net}
+                  </button>
+                );
               }
-              aria-label="Filtrar rendimiento por red"
-              className="h-8 pl-3 pr-8 rounded-[6px] border border-border-strong bg-surface-1 font-label text-[12px] font-medium text-text-1 appearance-none focus:outline-none focus:border-accent"
-            >
-              <option value="all" className="bg-surface-2">
-                Todas las redes
-              </option>
-              <option value="Red principal" className="bg-surface-2">
-                Red principal
-              </option>
-              <option value="Z1" className="bg-surface-2">
-                Z1
-              </option>
-            </select>
-            <ChevronDown className="w-4 h-4 text-text-2 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+            )}
           </div>
 
-          <div className="inline-flex rounded-[6px] border border-border-subtle bg-surface-1 p-1 gap-1">
+          {/* Período */}
+          <div className="inline-flex rounded-lg border border-white/[0.06] bg-surface-1 p-1 gap-1">
             {PERIODS.map((p) => {
               const active = period === p;
               return (
@@ -115,9 +157,9 @@ export default function PerformanceView({
                   key={p}
                   type="button"
                   onClick={() => setPeriod(p)}
-                  className={`rounded-[6px] px-2.5 py-1 font-label text-[12px] font-medium transition-colors whitespace-nowrap ${
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-all ${
                     active
-                      ? 'bg-accent text-on-accent'
+                      ? 'gold-gradient text-on-gold font-semibold'
                       : 'text-text-2 hover:text-text-1'
                   }`}
                 >
@@ -126,415 +168,384 @@ export default function PerformanceView({
               );
             })}
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenRoasCalculator}
+            className="h-8 px-3 rounded-lg border border-gold/30 bg-gold/10 hover:bg-gold/20 text-[12px] font-semibold text-gold inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Calculator className="w-3.5 h-3.5" />
+            Calculadora ROAS
+          </button>
         </div>
       </header>
 
-      {/* Bento jerárquico */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <article className="lg:col-span-5 rounded-[10px] border border-border-strong bg-surface-1 p-4 flex flex-col justify-between gap-3">
-          <div>
-            <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-              Neto (cargado − retirado)
+      {/* Bento Grid Asimétrica */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+        {/* Hero Card: Neto */}
+        <div className="lg:col-span-5 rounded-xl border border-gold/25 bg-surface-1 p-5 flex flex-col justify-between shadow-[0_0_32px_rgba(229,185,92,0.06)]">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-gold">
+                <Crown className="w-3.5 h-3.5" />
+                Neto operativo (Cargado − Retirado)
+              </span>
+              <p className="font-kpi text-[34px] font-semibold tracking-tight text-text-1 tabular-nums mt-2">
+                {formatMoney(liveNet, currency, usdRate)}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-md border border-emerald/30 bg-emerald/15 px-2 py-1 text-[11px] font-semibold text-emerald tabular-nums">
+              <ArrowUpRight className="w-3.5 h-3.5" />
+              {liveRoas}x ROAS
             </span>
-            <p className="font-kpi text-[32px] leading-[38px] tracking-[-0.5px] font-semibold text-text-1 tabular-nums mt-1">
-              {formatARS(dataset.net)}
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-[12px]">
+            <span className="text-emerald font-medium">{data.growthLabel}</span>
+            <span className="text-text-2 tabular-nums">
+              Inversión pauta: {formatMoney(data.adSpend, currency, usdRate)}
+            </span>
+          </div>
+        </div>
+
+        {/* 6 KPIs secundarios */}
+        <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="rounded-xl border border-white/[0.06] bg-surface-1 p-4">
+            <span className="text-[11px] font-medium text-text-2">
+              Total cargado
+            </span>
+            <p className="font-kpi text-[20px] font-semibold text-gold tabular-nums mt-1">
+              {formatMoney(liveTotalLoaded, currency, usdRate)}
             </p>
-            <span className="font-label text-[12px] font-medium text-success tabular-nums">
-              {dataset.growthLabel}
-            </span>
+            <p className="text-[11px] text-text-3 mt-1 tabular-nums">
+              Ticket prom. {formatMoney(data.avgTicket, currency, usdRate)}
+            </p>
           </div>
-          <div className="grid grid-cols-2 gap-3 border-t border-border-subtle pt-3">
-            <div>
-              <p className="font-label text-[12px] text-text-2">
-                Total cargado
-              </p>
-              <p className="font-headline text-[16px] font-semibold text-success tabular-nums">
-                {formatARS(dataset.totalLoaded)}
-              </p>
-            </div>
-            <div>
-              <p className="font-label text-[12px] text-text-2">
-                Retiros pagados
-              </p>
-              <p className="font-headline text-[16px] font-semibold text-text-1 tabular-nums">
-                {formatARS(dataset.withdrawalsPaid)}
-              </p>
-            </div>
+
+          <div className="rounded-xl border border-white/[0.06] bg-surface-1 p-4">
+            <span className="text-[11px] font-medium text-text-2">
+              Retiros pagados
+            </span>
+            <p className="font-kpi text-[20px] font-semibold text-text-1 tabular-nums mt-1">
+              {formatMoney(data.withdrawalsPaid, currency, usdRate)}
+            </p>
+            <p className="text-[11px] text-text-3 mt-1 tabular-nums">
+              {Math.round((data.withdrawalsPaid / liveTotalLoaded) * 100)}% del
+              cargado
+            </p>
           </div>
-        </article>
 
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
-          <article className="rounded-[10px] border border-border-subtle bg-surface-1 p-4 flex flex-col justify-between gap-2">
-            <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-              Dinero
+          <div className="rounded-xl border border-white/[0.06] bg-surface-1 p-4">
+            <span className="text-[11px] font-medium text-text-2">
+              Bonos acreditados
             </span>
-            <div>
-              <p className="font-label text-[12px] text-text-2">
-                Total cargado
-              </p>
-              <p className="font-headline text-[20px] leading-[28px] font-semibold text-text-1 tabular-nums">
-                {formatARS(dataset.totalLoaded)}
-              </p>
-            </div>
-            <div className="border-t border-border-subtle pt-2">
-              <p className="font-label text-[12px] text-text-2">
-                Bonos otorgados
-              </p>
-              <p className="font-label text-[13px] font-medium text-text-1 tabular-nums">
-                {formatARS(dataset.bonuses)}
-              </p>
-            </div>
-          </article>
+            <p className="font-kpi text-[20px] font-semibold text-text-1 tabular-nums mt-1">
+              {formatMoney(data.bonuses, currency, usdRate)}
+            </p>
+            <p className="text-[11px] text-text-3 mt-1">Fidelización VIP</p>
+          </div>
 
-          <article className="rounded-[10px] border border-border-subtle bg-surface-1 p-4 flex flex-col justify-between gap-2">
-            <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-              Adquisición
+          <div className="rounded-xl border border-white/[0.06] bg-surface-1 p-4">
+            <span className="text-[11px] font-medium text-text-2">
+              Tasa de cierre
             </span>
-            <div>
-              <p className="font-label text-[12px] text-text-2">
-                Chat → 1ª carga
-              </p>
-              <p className="font-headline text-[20px] leading-[28px] font-semibold text-text-1 tabular-nums">
-                {dataset.conversionRate}
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-2 border-t border-border-subtle pt-2">
-              <div>
-                <p className="font-label text-[12px] text-text-2">Chats</p>
-                <p className="font-label text-[13px] font-medium text-text-1 tabular-nums">
-                  {dataset.chatsCount}
-                </p>
-              </div>
-              <div>
-                <p className="font-label text-[12px] text-text-2">Usuarios</p>
-                <p className="font-label text-[13px] font-medium text-text-1 tabular-nums">
-                  {dataset.usersCreated}
-                </p>
-              </div>
-            </div>
-          </article>
+            <p className="font-kpi text-[20px] font-semibold text-emerald tabular-nums mt-1">
+              {data.conversionRate}
+            </p>
+            <p className="text-[11px] text-text-3 mt-1">Chat → 1ª carga</p>
+          </div>
 
-          <article className="rounded-[10px] border border-border-subtle bg-surface-1 p-4 flex flex-col justify-between gap-2">
-            <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-              Operación
+          <div className="rounded-xl border border-white/[0.06] bg-surface-1 p-4">
+            <span className="text-[11px] font-medium text-text-2">
+              Cargas totales
             </span>
-            <div>
-              <p className="font-label text-[12px] text-text-2">
-                Cargas totales
-              </p>
-              <p className="font-headline text-[20px] leading-[28px] font-semibold text-text-1 tabular-nums">
-                {dataset.totalCharges}
-              </p>
-              <p className="font-label text-[12px] text-text-2 tabular-nums">
-                Ticket prom. {formatARS(dataset.avgTicket)}
-              </p>
-            </div>
-            <div className="border-t border-border-subtle pt-2">
-              <p className="font-label text-[12px] text-text-2">Pendientes</p>
-              <p className="font-label text-[13px] font-medium text-warning tabular-nums">
-                {dataset.pendingCount}
-              </p>
-            </div>
-          </article>
+            <p className="font-kpi text-[20px] font-semibold text-text-1 tabular-nums mt-1">
+              {data.totalCharges}
+            </p>
+            <p className="text-[11px] text-text-3 mt-1 tabular-nums">
+              {data.chatsCount} chats · {data.clicksCount} clics
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-emerald/25 bg-surface-1 p-4">
+            <span className="text-[11px] font-medium text-emerald flex items-center gap-1">
+              <TrendingUp className="w-3.5 h-3.5" />
+              ROAS en vivo
+            </span>
+            <p className="font-kpi text-[20px] font-semibold text-emerald tabular-nums mt-1">
+              {liveRoas.toFixed(1)}x
+            </p>
+            <p className="text-[11px] text-amethyst mt-1 flex items-center gap-1">
+              <Sparkles className="w-3 h-3" />
+              Meta CAPI activo
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Gráfico + Embudo */}
+      {/* Gráfico de Área Recharts + Embudo horizontal */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <article className="lg:col-span-7 rounded-[10px] border border-border-subtle bg-surface-1 p-4 flex flex-col gap-3">
-          <div className="flex items-start justify-between gap-3">
+        <div className="lg:col-span-7 rounded-xl border border-white/[0.06] bg-surface-1 p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="font-headline text-[16px] font-semibold text-text-1">
-                Cargado por día
+              <h2 className="font-headline text-[15px] font-semibold text-text-1">
+                Cargado vs. Retirado por día
               </h2>
-              <p className="font-body text-[13px] text-text-2 tabular-nums">
-                Suma diaria equivalente al total cargado (
-                {formatARS(dataset.totalLoaded)})
+              <p className="text-[12px] text-text-2">
+                Flujo operativo del período seleccionado ({period})
               </p>
             </div>
-            {hoveredPointIdx !== null &&
-              chartGeometry.coords[hoveredPointIdx] && (
-                <div className="rounded-[6px] border border-border-strong bg-surface-2 px-2.5 py-1 text-right">
-                  <span className="font-mono text-[11px] text-text-2">
-                    {chartGeometry.coords[hoveredPointIdx].label} ·{' '}
-                  </span>
-                  <span className="font-label text-[12px] font-medium text-accent-soft tabular-nums">
-                    {formatARS(chartGeometry.coords[hoveredPointIdx].value)}
-                  </span>
-                </div>
-              )}
+            <div className="flex items-center gap-4 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 text-gold">
+                <span className="h-2 w-2 rounded-full bg-gold" />
+                Cargado
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-emerald">
+                <span className="h-2 w-2 rounded-full bg-emerald" />
+                Retirado
+              </span>
+            </div>
           </div>
 
-          <svg
-            viewBox="0 0 560 180"
-            className="w-full overflow-visible"
-            role="img"
-            aria-label="Gráfico de cargado por día"
-          >
-            <line x1="40" y1="30" x2="540" y2="30" stroke="#222229" />
-            <line x1="40" y1="75" x2="540" y2="75" stroke="#222229" />
-            <line x1="40" y1="120" x2="540" y2="120" stroke="#222229" />
-            <line x1="40" y1="155" x2="540" y2="155" stroke="#222229" />
+          <div className="h-[220px] w-full">
+            <ResponsiveContainer width="100%" height={220}>
+              <AreaChart
+                data={chartData}
+                margin={{ top: 10, right: 8, left: 0, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient id="goldArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#E5B95C" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="#E5B95C" stopOpacity={0.0} />
+                  </linearGradient>
+                  <linearGradient id="emeraldArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#10B981" stopOpacity={0.0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  stroke="rgba(255,255,255,0.05)"
+                  strokeDasharray="3 3"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="label"
+                  stroke="#6B7280"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  stroke="#6B7280"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v: number) =>
+                    currency === 'USD'
+                      ? `$${Math.round(v / usdRate)}`
+                      : `$${Math.round(v / 1000)}k`
+                  }
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#12151E',
+                    borderColor: 'rgba(229,185,92,0.25)',
+                    borderRadius: '10px',
+                    fontSize: '12px',
+                    color: '#F4F5F7',
+                  }}
+                  formatter={(value) =>
+                    formatMoney(Number(value ?? 0), currency, usdRate)
+                  }
+                />
+                <Area
+                  type="monotone"
+                  dataKey="cargado"
+                  name="Cargado"
+                  stroke="#E5B95C"
+                  strokeWidth={2}
+                  fill="url(#goldArea)"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="retirado"
+                  name="Retirado"
+                  stroke="#10B981"
+                  strokeWidth={1.8}
+                  fill="url(#emeraldArea)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
 
-            <path
-              d={chartGeometry.areaPath}
-              fill="#7C3AED"
-              fillOpacity="0.18"
-            />
-            <path
-              d={chartGeometry.linePath}
-              fill="none"
-              stroke="#A78BFA"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-
-            <text x="4" y="34" fill="#71717A" fontSize="10">
-              $ {chartGeometry.yTicks[0]}k
-            </text>
-            <text x="4" y="79" fill="#71717A" fontSize="10">
-              $ {chartGeometry.yTicks[1]}k
-            </text>
-            <text x="4" y="124" fill="#71717A" fontSize="10">
-              $ {chartGeometry.yTicks[2]}k
-            </text>
-
-            {chartGeometry.coords.map((pt, idx) => {
-              const showLabel =
-                chartGeometry.coords.length <= 5 ||
-                idx % 2 === 0 ||
-                idx === chartGeometry.coords.length - 1;
-              const isHovered = hoveredPointIdx === idx;
-              return (
-                <g key={pt.label}>
-                  {showLabel && (
-                    <text
-                      x={pt.x}
-                      y="172"
-                      fill="#71717A"
-                      fontSize="10"
-                      textAnchor={
-                        idx === 0
-                          ? 'start'
-                          : idx === chartGeometry.coords.length - 1
-                            ? 'end'
-                            : 'middle'
-                      }
-                    >
-                      {pt.label}
-                    </text>
-                  )}
-                  <circle
-                    cx={pt.x}
-                    cy={pt.y}
-                    r={isHovered ? 5 : 3.5}
-                    fill={isHovered ? '#FAFAFA' : '#A78BFA'}
-                    stroke="#7C3AED"
-                    strokeWidth="1.5"
-                    className="cursor-pointer transition-all"
-                    onMouseEnter={() => setHoveredPointIdx(idx)}
-                    onMouseLeave={() => setHoveredPointIdx(null)}
-                  />
-                </g>
-              );
-            })}
-          </svg>
-        </article>
-
-        <article className="lg:col-span-5 rounded-[10px] border border-border-subtle bg-surface-1 p-4 flex flex-col gap-3">
+        {/* Embudo de conversión horizontal / compacto */}
+        <div className="lg:col-span-5 rounded-xl border border-white/[0.06] bg-surface-1 p-5 flex flex-col justify-between gap-4">
           <div>
-            <h2 className="font-headline text-[16px] font-semibold text-text-1">
+            <h2 className="font-headline text-[15px] font-semibold text-text-1">
               Embudo de conversión
             </h2>
-            <p className="font-body text-[13px] text-text-2">
-              Conversión paso a paso y acumulada.
+            <p className="text-[12px] text-text-2">
+              Clics → Chats → Usuarios → 1ª Carga → Recargas
             </p>
           </div>
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <div className="flex justify-between">
-                <span className="font-label text-[12px] font-medium text-text-1">
-                  Chats nuevos
-                </span>
-                <span className="font-label text-[12px] font-medium text-text-1 tabular-nums">
-                  {dataset.funnel.newChats}
-                </span>
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-surface-3">
-                <div className="h-full w-full rounded-full bg-accent" />
-              </div>
-            </div>
 
-            <div className="flex flex-col gap-1">
-              <div className="flex justify-between">
-                <span className="font-label text-[12px] font-medium text-text-1">
-                  Usuarios creados
-                </span>
-                <span className="font-label text-[12px] font-medium text-text-2 tabular-nums">
-                  {dataset.funnel.usersCreated} ({dataset.funnel.usersStepPct})
-                </span>
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-surface-3">
-                <div
-                  className="h-full rounded-full bg-accent transition-all duration-300"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.round(
-                        (dataset.funnel.usersCreated /
-                          Math.max(1, dataset.funnel.newChats)) *
-                          100
-                      )
-                    )}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <div className="flex justify-between">
-                <span className="font-label text-[12px] font-medium text-text-1">
-                  Primera carga
-                </span>
-                <span className="font-label text-[12px] font-medium text-text-2 tabular-nums">
-                  {dataset.funnel.firstCharge} (
-                  {dataset.funnel.firstChargeStepPct})
-                </span>
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-surface-3">
-                <div
-                  className="h-full rounded-full bg-accent transition-all duration-300"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.round(
-                        (dataset.funnel.firstCharge /
-                          Math.max(1, dataset.funnel.newChats)) *
-                          100
-                      )
-                    )}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <div className="flex justify-between">
-                <span className="font-label text-[12px] font-medium text-text-1">
-                  Recargas
-                </span>
-                <span className="font-label text-[12px] font-medium text-text-2 tabular-nums">
-                  {dataset.funnel.recharges} ({dataset.funnel.rechargesStepPct})
-                </span>
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-surface-3">
-                <div
-                  className="h-full rounded-full bg-accent transition-all duration-300"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.round(
-                        (dataset.funnel.recharges /
-                          Math.max(1, dataset.funnel.newChats)) *
-                          100
-                      )
-                    )}%`,
-                  }}
-                />
-              </div>
-            </div>
+          <div className="flex flex-col gap-2.5">
+            {funnelSteps.map((step, i) => {
+              const widthPct = Math.max(
+                18,
+                Math.round((step.value / data.funnel.clicks) * 100)
+              );
+              return (
+                <div key={step.label} className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between text-[12px]">
+                    <span className="text-text-2 flex items-center gap-1.5">
+                      <span className="font-mono text-[10px] text-text-3">
+                        0{i + 1}
+                      </span>
+                      {step.label}
+                    </span>
+                    <span className="tabular-nums font-medium text-text-1">
+                      {step.value}{' '}
+                      <span className="text-[11px] text-text-3 ml-1">
+                        ({step.pct})
+                      </span>
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-surface-2 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        i === 3
+                          ? 'gold-gradient'
+                          : i === 4
+                            ? 'bg-emerald'
+                            : 'bg-white/25'
+                      }`}
+                      style={{ width: `${widthPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </article>
+
+          <div className="rounded-lg border border-white/[0.06] bg-surface-2 px-3 py-2 flex items-center justify-between text-[11px] text-text-2">
+            <span>Flujo completo con tracking #código</span>
+            <span className="inline-flex items-center gap-1 text-gold font-medium">
+              Clic a recarga <ChevronRight className="w-3.5 h-3.5" />
+            </span>
+          </div>
+        </div>
       </section>
 
-      {/* Tabla Por anuncio */}
-      <section className="flex flex-col gap-2">
-        <h2 className="font-headline text-[16px] font-semibold text-text-1">
-          Por anuncio
-        </h2>
-        <div className="w-full overflow-x-auto rounded-[10px] border border-border-subtle bg-surface-1">
-          <table className="w-full border-collapse text-left">
-            <thead className="border-b border-border-subtle bg-surface-2">
-              <tr>
-                <th scope="col" className="px-3 py-2">
-                  <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                    Anuncio
-                  </span>
-                </th>
-                <th scope="col" className="px-3 py-2 text-right">
-                  <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                    Chats
-                  </span>
-                </th>
-                <th scope="col" className="px-3 py-2 text-right">
-                  <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                    1ª carga
-                  </span>
-                </th>
-                <th scope="col" className="px-3 py-2 text-right">
-                  <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                    Conv.
-                  </span>
-                </th>
-                <th scope="col" className="px-3 py-2 text-right">
-                  <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                    Cargado
-                  </span>
-                </th>
-                <th scope="col" className="px-3 py-2 text-right">
-                  <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                    Retirado
-                  </span>
-                </th>
-                <th scope="col" className="px-3 py-2 text-right">
-                  <span className="font-label text-[12px] font-medium text-text-2 uppercase">
+      {/* Tablas inferiores: Por anuncio / campaña y Por agente / cajero */}
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-4 pb-4">
+        <div className="xl:col-span-7 rounded-xl border border-white/[0.06] bg-surface-1 overflow-hidden">
+          <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
+            <h2 className="font-headline text-[14px] font-semibold text-text-1">
+              Por anuncio / campaña
+            </h2>
+            <span className="text-[11px] text-text-3 font-mono">
+              Atribución Meta CAPI
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-surface-2 border-b border-white/[0.06]">
+                <tr>
+                  <th className="px-3.5 py-2 text-[11px] font-medium text-text-2 uppercase">
+                    Campaña
+                  </th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium text-text-2 uppercase">
+                    Clics
+                  </th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium text-text-2 uppercase">
+                    Ventas
+                  </th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium text-text-2 uppercase">
+                    CPA
+                  </th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium text-text-2 uppercase">
+                    ROAS
+                  </th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium text-text-2 uppercase">
                     Neto
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle">
-              {dataset.ads.map((ad) => (
-                <tr key={ad.name} className="hover:bg-surface-2/50 transition-colors">
-                  <td className="px-3 py-2.5">
-                    <span className="font-body text-[13px] text-text-1">
-                      {ad.name}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2.5 text-right">
-                    <span className="font-body text-[13px] text-text-1 tabular-nums">
-                      {ad.chats}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2.5 text-right">
-                    <span className="font-body text-[13px] text-text-1 tabular-nums">
-                      {ad.firstCharge}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2.5 text-right">
-                    <span className="font-body text-[13px] text-text-2 tabular-nums">
-                      {ad.conv}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2.5 text-right">
-                    <span className="font-body text-[13px] text-success tabular-nums">
-                      {formatARS(ad.loaded)}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2.5 text-right">
-                    <span className="font-body text-[13px] text-text-2 tabular-nums">
-                      {formatARS(ad.withdrawn)}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2.5 text-right">
-                    <span className="font-label text-[13px] font-medium text-text-1 tabular-nums">
-                      {formatARS(ad.net)}
-                    </span>
-                  </td>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-white/[0.05] text-[12px]">
+                {data.ads.map((ad) => (
+                  <tr key={ad.id} className="hover:bg-surface-2/60">
+                    <td className="px-3.5 py-2.5">
+                      <p className="font-medium text-text-1">{ad.name}</p>
+                      <p className="font-mono text-[10px] text-text-3">
+                        ID {ad.id}
+                      </p>
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-text-2">
+                      {ad.clicks}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-text-1 font-medium">
+                      {ad.sales}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-text-2">
+                      {formatMoney(ad.cpa, currency, usdRate)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-emerald">
+                      {ad.roas.toFixed(1)}x
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-gold">
+                      {formatMoney(ad.net, currency, usdRate)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="xl:col-span-5 rounded-xl border border-white/[0.06] bg-surface-1 overflow-hidden">
+          <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
+            <h2 className="font-headline text-[14px] font-semibold text-text-1">
+              Por agente / cajero
+            </h2>
+            <span className="text-[11px] text-text-2">Ranking hoy</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-surface-2 border-b border-white/[0.06]">
+                <tr>
+                  <th className="px-3.5 py-2 text-[11px] font-medium text-text-2 uppercase">
+                    Operador
+                  </th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium text-text-2 uppercase">
+                    Cargas
+                  </th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium text-text-2 uppercase">
+                    Cargado hoy
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.05] text-[12px]">
+                {scopedAgents.map((ag) => (
+                  <tr key={ag.id} className="hover:bg-surface-2/60">
+                    <td className="px-3.5 py-2.5">
+                      <p className="font-medium text-text-1">{ag.name}</p>
+                      <p className="text-[11px] text-text-3">
+                        {ag.role} · {ag.network}
+                      </p>
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-text-1">
+                      {ag.closedSalesToday}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-gold">
+                      {formatMoney(ag.loadedToday, currency, usdRate)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
     </main>

@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   Sparkles,
   MessageSquare,
+  SendHorizontal,
 } from 'lucide-react';
 import {
   AIModelId,
@@ -18,15 +19,21 @@ import {
   ReceiptItem,
   ReceiptTabStatus,
 } from '@/lib/types';
-import { formatARS } from '@/lib/seed-data';
+import { formatMoney } from '@/lib/seed-data';
 
 interface ReceiptsViewProps {
   receipts: ReceiptItem[];
   networkFilter: NetworkFilter;
   selectedAIModel: AIModelId;
+  currency: 'ARS' | 'USD';
+  usdRate: number;
   selectedReceiptId: string | null;
   onSelectReceiptId: (id: string | null) => void;
-  onApproveReceipts: (ids: string[], customAmount?: number) => void;
+  onApproveReceipts: (
+    ids: string[],
+    customAmount?: number,
+    sendMetaCapi?: boolean
+  ) => void;
   onRejectReceipt: (id: string, reason: string) => void;
   onReanalyzeReceipt: (id: string) => void;
   onJumpToChat: (chatId: string) => void;
@@ -37,6 +44,8 @@ export default function ReceiptsView({
   receipts,
   networkFilter,
   selectedAIModel,
+  currency,
+  usdRate,
   selectedReceiptId,
   onSelectReceiptId,
   onApproveReceipts,
@@ -48,13 +57,13 @@ export default function ReceiptsView({
   const [activeTab, setActiveTab] = useState<ReceiptTabStatus>('pending');
   const [searchQuery, setSearchQuery] = useState('');
   const [agentFilter, setAgentFilter] = useState('Todos los agentes');
-  const [lineFilter, setLineFilter] = useState('Todas las líneas');
   const [bankFilter, setBankFilter] = useState('Todos los bancos');
   const [checkedIds, setCheckedIds] = useState<string[]>(['rec-780293']);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Modal state for selected receipt
+  // Audit drawer states
   const [editAmount, setEditAmount] = useState('');
+  const [sendMetaPurchase, setSendMetaPurchase] = useState(true);
   const [rejectReason, setRejectReason] = useState('No entró el dinero');
   const [showRejectBox, setShowRejectBox] = useState(false);
 
@@ -67,15 +76,12 @@ export default function ReceiptsView({
     const pending = networkScoped.filter((r) => r.status === 'pending');
     const invalid = networkScoped.filter((r) => r.status === 'invalid');
     const approved = networkScoped.filter((r) => r.status === 'approved');
-    const totalPendingAmount = pending.reduce(
-      (acc, r) => acc + (r.amount || 0),
-      0
-    );
+    const totalPending = pending.reduce((acc, r) => acc + (r.amount || 0), 0);
     return {
       pendingCount: pending.length,
       invalidCount: invalid.length,
       approvedCount: approved.length,
-      totalPendingAmount,
+      totalPending,
     };
   }, [networkScoped]);
 
@@ -86,13 +92,7 @@ export default function ReceiptsView({
     ],
     [networkScoped]
   );
-  const lines = useMemo(
-    () => [
-      'Todas las líneas',
-      ...Array.from(new Set(networkScoped.map((r) => r.lineName))),
-    ],
-    [networkScoped]
-  );
+
   const banks = useMemo(
     () => [
       'Todos los bancos',
@@ -107,8 +107,6 @@ export default function ReceiptsView({
       if (r.status !== activeTab) return false;
       if (agentFilter !== 'Todos los agentes' && r.agentName !== agentFilter)
         return false;
-      if (lineFilter !== 'Todas las líneas' && r.lineName !== lineFilter)
-        return false;
       if (bankFilter !== 'Todos los bancos' && r.bank !== bankFilter)
         return false;
       if (
@@ -121,14 +119,7 @@ export default function ReceiptsView({
       }
       return true;
     });
-  }, [
-    networkScoped,
-    activeTab,
-    agentFilter,
-    lineFilter,
-    bankFilter,
-    searchQuery,
-  ]);
+  }, [networkScoped, activeTab, agentFilter, bankFilter, searchQuery]);
 
   const activeCheckedIds = useMemo(
     () =>
@@ -140,79 +131,66 @@ export default function ReceiptsView({
     filteredReceipts.length > 0 &&
     filteredReceipts.every((r) => activeCheckedIds.includes(r.id));
 
-  const toggleAllVisible = () => {
-    if (allVisibleChecked) {
-      setCheckedIds([]);
-    } else {
-      setCheckedIds(filteredReceipts.map((r) => r.id));
-    }
-  };
-
-  const toggleOne = (id: string) => {
-    setCheckedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
-
   const inspectedReceipt = useMemo(
     () => receipts.find((r) => r.id === selectedReceiptId) || null,
     [receipts, selectedReceiptId]
   );
 
-  const openModal = (rec: ReceiptItem) => {
+  const openDrawer = (rec: ReceiptItem) => {
     setEditAmount(rec.amount ? String(rec.amount) : '');
+    setSendMetaPurchase(true);
     setShowRejectBox(false);
     onSelectReceiptId(rec.id);
   };
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    onRefresh();
-    setTimeout(() => setRefreshing(false), 350);
-  };
-
-  const modelBadge =
-    selectedAIModel === 'haiku-5.5'
-      ? 'Haiku 5.5'
-      : selectedAIModel === 'sonnet-5.5'
-        ? 'Sonnet 5.5'
-        : 'Opus 5.5';
+  const modelLabel =
+    selectedAIModel === 'fast-ocr'
+      ? 'OCR Rápido v2'
+      : selectedAIModel === 'precision-vision'
+        ? 'Visión Precisión'
+        : 'Auditoría Pro';
 
   return (
-    <main className="flex-1 min-w-0 p-6 flex flex-col gap-4">
+    <main className="flex-1 h-screen overflow-y-auto p-6 flex flex-col gap-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="font-headline text-[24px] leading-[32px] tracking-[-0.3px] font-semibold text-text-1">
-            Comprobantes y auditoría IA
+        <div className="flex flex-col gap-2">
+          <h1 className="font-headline text-[22px] font-semibold tracking-tight text-text-1">
+            Comprobantes IA
           </h1>
-          <div className="inline-flex items-center gap-2 rounded-[6px] border border-border-strong bg-surface-2 px-3 py-1.5">
-            <ShieldCheck className="w-4 h-4 text-accent-soft shrink-0" />
-            <span className="font-body text-[13px] text-text-1">
-              La IA nunca registra cargas. Solo lee y advierte. La carga la
-              confirma siempre una persona.
+          <div className="inline-flex items-center gap-2 rounded-lg border border-amethyst/30 bg-amethyst/10 px-3 py-1.5">
+            <ShieldCheck className="w-4 h-4 text-amethyst shrink-0" />
+            <span className="text-[12px] text-text-1">
+              El lector IA extrae datos y detecta fraudes. Al confirmar la
+              carga, el sistema acredita y envía el evento{' '}
+              <strong className="text-amethyst font-semibold">Purchase</strong>{' '}
+              a Meta Ads automáticamente.
             </span>
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="rounded-[6px] border border-border-subtle bg-surface-1 px-3 py-1.5 flex items-center gap-3">
-            <span className="font-label text-[12px] font-medium text-warning tabular-nums">
+          <div className="rounded-lg border border-white/[0.06] bg-surface-1 px-3 py-1.5 flex items-center gap-3 text-[12px] tabular-nums">
+            <span className="text-gold font-medium">
               Pendientes: {counts.pendingCount}
             </span>
-            <span className="font-label text-[12px] font-medium text-success tabular-nums">
+            <span className="text-emerald font-medium">
               Aprobados: {counts.approvedCount}
             </span>
-            <span className="font-label text-[12px] font-medium text-text-1 tabular-nums">
-              Leído: {formatARS(counts.totalPendingAmount)}
+            <span className="text-text-1 font-medium">
+              Leído: {formatMoney(counts.totalPending, currency, usdRate)}
             </span>
           </div>
           <button
             type="button"
-            onClick={handleRefresh}
-            className="h-8 px-3 rounded-[6px] border border-border-strong bg-surface-2 hover:bg-surface-3 font-label text-[13px] font-medium text-text-1 flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            onClick={() => {
+              setRefreshing(true);
+              onRefresh();
+              setTimeout(() => setRefreshing(false), 350);
+            }}
+            className="h-8 px-3 rounded-md border border-white/[0.08] bg-surface-2 hover:bg-surface-3 text-[12px] font-medium text-text-1 flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw
-              className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
+              className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`}
             />
             <span>Actualizar</span>
           </button>
@@ -220,72 +198,72 @@ export default function ReceiptsView({
       </header>
 
       {/* Tabs + Filtros */}
-      <section className="rounded-[10px] border border-border-subtle bg-surface-1 p-3 flex flex-col gap-3">
+      <section className="rounded-xl border border-white/[0.06] bg-surface-1 p-3.5 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-[6px] border border-border-subtle bg-surface-2 p-1 gap-1">
+          <div className="inline-flex rounded-lg border border-white/[0.06] bg-surface-2 p-1 gap-1">
             <button
               type="button"
               onClick={() => setActiveTab('pending')}
-              className={`rounded-[6px] px-2.5 py-1 font-label text-[12px] font-medium tabular-nums transition-colors ${
+              className={`rounded-md px-3 py-1 text-[12px] font-medium tabular-nums transition-all ${
                 activeTab === 'pending'
-                  ? 'bg-accent text-on-accent'
+                  ? 'gold-gradient text-on-gold font-semibold'
                   : 'text-text-2 hover:text-text-1'
               }`}
             >
-              Sin carga · pendientes ({counts.pendingCount})
+              Pendientes ({counts.pendingCount})
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('invalid')}
-              className={`rounded-[6px] px-2.5 py-1 font-label text-[12px] font-medium tabular-nums transition-colors ${
+              className={`rounded-md px-3 py-1 text-[12px] font-medium tabular-nums transition-all ${
                 activeTab === 'invalid'
-                  ? 'bg-accent text-on-accent'
+                  ? 'gold-gradient text-on-gold font-semibold'
                   : 'text-text-2 hover:text-text-1'
               }`}
             >
-              Sin carga · inválidos ({counts.invalidCount})
+              Inválidos / Alertas ({counts.invalidCount})
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('approved')}
-              className={`rounded-[6px] px-2.5 py-1 font-label text-[12px] font-medium tabular-nums transition-colors ${
+              className={`rounded-md px-3 py-1 text-[12px] font-medium tabular-nums transition-all ${
                 activeTab === 'approved'
-                  ? 'bg-accent text-on-accent'
+                  ? 'gold-gradient text-on-gold font-semibold'
                   : 'text-text-2 hover:text-text-1'
               }`}
             >
-              Con carga ({counts.approvedCount})
+              Aprobados ({counts.approvedCount})
             </button>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="font-label text-[12px] font-medium text-text-2 tabular-nums">
+            <span className="text-[12px] text-text-2 tabular-nums">
               {activeCheckedIds.length} seleccionados
             </span>
             {activeTab === 'pending' && activeCheckedIds.length > 0 && (
               <button
                 type="button"
                 onClick={() => {
-                  onApproveReceipts(activeCheckedIds);
+                  onApproveReceipts(activeCheckedIds, undefined, true);
                   setCheckedIds([]);
                 }}
-                className="h-7 px-2.5 rounded-[6px] bg-accent hover:bg-accent/90 font-label text-[12px] font-medium text-on-accent transition-colors"
+                className="h-7 px-3 rounded-md gold-gradient text-on-gold text-[12px] font-semibold"
               >
-                Aprobar lote
+                Confirmar lote y enviar a Meta
               </button>
             )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          <div className="h-8 px-2.5 rounded-[6px] border border-border-strong bg-surface-2 flex items-center gap-1.5 focus-within:border-accent">
-            <Search className="w-4 h-4 text-text-2 shrink-0" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <div className="h-8 px-2.5 rounded-md border border-white/[0.08] bg-surface-2 flex items-center gap-2 focus-within:border-gold/50">
+            <Search className="w-3.5 h-3.5 text-text-2 shrink-0" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar cliente u operación..."
-              className="flex-1 bg-transparent font-label text-[12px] text-text-1 placeholder:text-text-2 focus:outline-none min-w-0"
+              placeholder="Buscar jugador, banco u OP-..."
+              className="flex-1 bg-transparent text-[12px] text-text-1 placeholder:text-text-3 focus:outline-none min-w-0"
             />
           </div>
 
@@ -293,7 +271,7 @@ export default function ReceiptsView({
             <select
               value={agentFilter}
               onChange={(e) => setAgentFilter(e.target.value)}
-              className="w-full h-8 pl-2.5 pr-7 rounded-[6px] border border-border-strong bg-surface-2 font-label text-[12px] font-medium text-text-1 appearance-none focus:outline-none focus:border-accent"
+              className="w-full h-8 pl-2.5 pr-7 rounded-md border border-white/[0.08] bg-surface-2 text-[12px] text-text-1 appearance-none focus:outline-none focus:border-gold/50"
             >
               {agents.map((ag) => (
                 <option key={ag} value={ag} className="bg-surface-2">
@@ -306,24 +284,9 @@ export default function ReceiptsView({
 
           <div className="relative">
             <select
-              value={lineFilter}
-              onChange={(e) => setLineFilter(e.target.value)}
-              className="w-full h-8 pl-2.5 pr-7 rounded-[6px] border border-border-strong bg-surface-2 font-label text-[12px] font-medium text-text-1 appearance-none focus:outline-none focus:border-accent"
-            >
-              {lines.map((ln) => (
-                <option key={ln} value={ln} className="bg-surface-2">
-                  {ln}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-text-2 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-          </div>
-
-          <div className="relative">
-            <select
               value={bankFilter}
               onChange={(e) => setBankFilter(e.target.value)}
-              className="w-full h-8 pl-2.5 pr-7 rounded-[6px] border border-border-strong bg-surface-2 font-label text-[12px] font-medium text-text-1 appearance-none focus:outline-none focus:border-accent"
+              className="w-full h-8 pl-2.5 pr-7 rounded-md border border-white/[0.08] bg-surface-2 text-[12px] text-text-1 appearance-none focus:outline-none focus:border-gold/50"
             >
               {banks.map((bk) => (
                 <option key={bk} value={bk} className="bg-surface-2">
@@ -337,133 +300,132 @@ export default function ReceiptsView({
       </section>
 
       {/* Tabla Comprobantes */}
-      <div className="w-full overflow-x-auto rounded-[10px] border border-border-subtle bg-surface-1">
+      <div className="w-full overflow-x-auto rounded-xl border border-white/[0.06] bg-surface-1">
         <table className="w-full border-collapse text-left">
-          <thead className="border-b border-border-subtle bg-surface-2">
+          <thead className="border-b border-white/[0.06] bg-surface-2">
             <tr>
               <th scope="col" className="w-10 px-3 py-2.5">
                 <input
                   type="checkbox"
                   checked={allVisibleChecked}
-                  onChange={toggleAllVisible}
+                  onChange={() =>
+                    setCheckedIds(
+                      allVisibleChecked
+                        ? []
+                        : filteredReceipts.map((r) => r.id)
+                    )
+                  }
                   aria-label="Seleccionar todos"
-                  className="rounded border-border-strong bg-surface-1 text-accent focus:ring-accent"
+                  className="rounded border-white/20 bg-surface-1 text-gold focus:ring-gold"
                 />
               </th>
-              <th scope="col" className="px-3 py-2.5">
-                <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                  Cliente · Resumen IA
-                </span>
+              <th scope="col" className="px-3 py-2.5 text-[11px] font-medium text-text-2 uppercase">
+                Jugador · Resumen IA
               </th>
-              <th scope="col" className="px-3 py-2.5">
-                <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                  Agente
-                </span>
+              <th scope="col" className="px-3 py-2.5 text-[11px] font-medium text-text-2 uppercase">
+                Cajero
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
-                <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                  Monto leído
-                </span>
+              <th scope="col" className="px-3 py-2.5 text-right text-[11px] font-medium text-text-2 uppercase">
+                Monto
               </th>
-              <th scope="col" className="px-3 py-2.5">
-                <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                  Banco · Operación
-                </span>
+              <th scope="col" className="px-3 py-2.5 text-[11px] font-medium text-text-2 uppercase">
+                Banco · Operación
               </th>
-              <th scope="col" className="px-3 py-2.5">
-                <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                  Avisos
-                </span>
+              <th scope="col" className="px-3 py-2.5 text-[11px] font-medium text-text-2 uppercase">
+                Alertas
               </th>
-              <th scope="col" className="px-3 py-2.5">
-                <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                  Espera
-                </span>
+              <th scope="col" className="px-3 py-2.5 text-[11px] font-medium text-text-2 uppercase">
+                Meta CAPI
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
-                <span className="font-label text-[12px] font-medium text-text-2 uppercase">
-                  Acciones
-                </span>
+              <th scope="col" className="px-3 py-2.5 text-[11px] font-medium text-text-2 uppercase">
+                Espera
+              </th>
+              <th scope="col" className="px-3 py-2.5 text-right text-[11px] font-medium text-text-2 uppercase">
+                Acciones
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border-subtle">
+          <tbody className="divide-y divide-white/[0.05]">
             {filteredReceipts.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-[13px] text-text-2">
-                  No hay comprobantes en esta categoría con los filtros actuales.
+                <td colSpan={9} className="px-4 py-10 text-center text-[13px] text-text-2">
+                  No hay comprobantes en esta pestaña.
                 </td>
               </tr>
             ) : (
               filteredReceipts.map((rec) => {
                 const isChecked = activeCheckedIds.includes(rec.id);
-                const canQuickApprove =
-                  rec.status === 'pending' &&
-                  rec.warnings.length === 0 &&
-                  rec.amount !== null;
                 return (
                   <tr
                     key={rec.id}
-                    aria-selected={isChecked}
                     className={`transition-colors ${
-                      isChecked ? 'bg-surface-2' : 'hover:bg-surface-2/50'
+                      isChecked ? 'bg-surface-2' : 'hover:bg-surface-2/60'
                     }`}
                   >
                     <td className="px-3 py-3">
                       <input
                         type="checkbox"
                         checked={isChecked}
-                        onChange={() => toggleOne(rec.id)}
-                        aria-label={`Seleccionar ${rec.operationId}`}
-                        className="rounded border-border-strong bg-surface-1 text-accent focus:ring-accent"
+                        onChange={() =>
+                          setCheckedIds((prev) =>
+                            prev.includes(rec.id)
+                              ? prev.filter((x) => x !== rec.id)
+                              : [...prev, rec.id]
+                          )
+                        }
+                        className="rounded border-white/20 bg-surface-1 text-gold focus:ring-gold"
                       />
                     </td>
                     <td className="px-3 py-3">
-                      <p className="font-label text-[13px] font-medium text-text-1">
-                        {rec.clientName}
-                      </p>
-                      <p className="font-body text-[13px] text-text-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[13px] font-medium text-text-1">
+                          {rec.clientName}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-amethyst/15 border border-amethyst/30 text-[10px] font-medium text-amethyst">
+                          <Sparkles className="w-2.5 h-2.5" />
+                          IA {rec.confidence}%
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-text-2 mt-0.5">
                         {rec.summaryAI}
                       </p>
                     </td>
-                    <td className="px-3 py-3">
-                      <span className="font-body text-[13px] text-text-2 whitespace-nowrap">
-                        {rec.agentName}
-                      </span>
+                    <td className="px-3 py-3 text-[12px] text-text-2 whitespace-nowrap">
+                      {rec.agentName}
                     </td>
                     <td className="px-3 py-3 text-right">
                       <span
-                        className={`font-label text-[13px] font-medium tabular-nums whitespace-nowrap ${
-                          rec.amount === null ? 'text-warning' : 'text-text-1'
+                        className={`text-[13px] font-semibold tabular-nums whitespace-nowrap ${
+                          rec.amount === null ? 'text-ruby' : 'text-gold'
                         }`}
                       >
-                        {rec.amountDisplay}
+                        {rec.amount !== null
+                          ? formatMoney(rec.amount, currency, usdRate)
+                          : rec.amountDisplay}
                       </span>
                     </td>
                     <td className="px-3 py-3">
-                      <p className="font-body text-[13px] text-text-1 whitespace-nowrap">
+                      <p className="text-[12px] text-text-1 whitespace-nowrap">
                         {rec.bank}
                       </p>
-                      <p className="font-mono text-[12px] font-medium text-text-2">
+                      <p className="font-mono text-[11px] text-text-2">
                         {rec.operationId}
                       </p>
                     </td>
                     <td className="px-3 py-3">
                       {rec.warnings.length === 0 ? (
-                        <span className="font-label text-[12px] text-text-2">
-                          {rec.status === 'approved'
-                            ? 'Verificado'
-                            : 'Sin avisos'}
+                        <span className="text-[12px] text-emerald">
+                          Limpio
                         </span>
                       ) : (
                         <div className="flex flex-wrap gap-1">
                           {rec.warnings.map((w) => (
                             <span
                               key={w.label}
-                              className={`rounded-[6px] border bg-surface-2 px-2 py-0.5 font-label text-[12px] font-medium whitespace-nowrap ${
-                                w.tone === 'danger'
-                                  ? 'border-danger text-danger'
-                                  : 'border-warning text-warning'
+                              className={`rounded border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${
+                                w.tone === 'ruby'
+                                  ? 'border-ruby/40 bg-ruby/10 text-ruby'
+                                  : 'border-amber/40 bg-amber/10 text-amber'
                               }`}
                             >
                               {w.label}
@@ -474,36 +436,36 @@ export default function ReceiptsView({
                     </td>
                     <td className="px-3 py-3">
                       <span
-                        className={`rounded-[6px] px-2 py-0.5 font-label text-[12px] font-medium tabular-nums whitespace-nowrap ${
+                        className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${
+                          rec.metaCapiStatus === 'Enviado ✓'
+                            ? 'bg-amethyst/15 border border-amethyst/30 text-amethyst'
+                            : rec.metaCapiStatus === 'En espera'
+                              ? 'bg-surface-3 text-text-2 border border-white/[0.06]'
+                              : 'bg-surface-3 text-text-3'
+                        }`}
+                      >
+                        {rec.metaCapiStatus}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3">
+                      <span
+                        className={`rounded px-2 py-0.5 text-[11px] font-medium tabular-nums whitespace-nowrap ${
                           rec.waitUrgent
-                            ? 'bg-surface-2 text-danger'
-                            : rec.status === 'approved'
-                              ? 'bg-surface-3 text-success'
-                              : 'bg-surface-3 text-text-2'
+                            ? 'bg-ruby/15 text-ruby'
+                            : 'bg-surface-3 text-text-2'
                         }`}
                       >
                         {rec.waitLabel}
                       </span>
                     </td>
                     <td className="px-3 py-3 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        {canQuickApprove && (
-                          <button
-                            type="button"
-                            onClick={() => onApproveReceipts([rec.id])}
-                            className="rounded-[6px] bg-accent hover:bg-accent/90 px-2.5 py-1 font-label text-[12px] font-medium text-on-accent transition-colors"
-                          >
-                            Aprobar
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => openModal(rec)}
-                          className="rounded-[6px] border border-border-strong bg-surface-2 hover:bg-surface-3 px-2.5 py-1 font-label text-[12px] font-medium text-text-1 transition-colors"
-                        >
-                          Ver
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openDrawer(rec)}
+                        className="rounded-md border border-gold/25 bg-surface-2 hover:bg-surface-3 hover:border-gold px-2.5 py-1 text-[12px] font-medium text-gold transition-colors whitespace-nowrap"
+                      >
+                        Auditar / Ver
+                      </button>
                     </td>
                   </tr>
                 );
@@ -513,120 +475,141 @@ export default function ReceiptsView({
         </table>
       </div>
 
-      {/* Modal de detalle y auditoría */}
+      {/* Drawer lateral dividido para Auditoría IA + Meta CAPI */}
       {inspectedReceipt && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex justify-end"
           onClick={() => onSelectReceiptId(null)}
         >
           <div
-            className="w-full max-w-2xl rounded-[14px] border border-border-strong bg-surface-1 shadow-2xl overflow-hidden"
+            className="w-full max-w-3xl h-full border-l border-white/[0.1] bg-surface-2 flex flex-col shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-white/[0.06] flex items-center justify-between shrink-0">
               <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="font-headline text-[16px] font-semibold text-text-1">
-                    Auditoría de comprobante · {inspectedReceipt.operationId}
+                <div className="flex items-center gap-2.5">
+                  <h3 className="font-headline text-[17px] font-semibold text-text-1">
+                    Auditoría de comprobante
                   </h3>
-                  <span className="rounded-[6px] bg-surface-3 px-2 py-0.5 font-mono text-[11px] text-accent-soft">
-                    {modelBadge} · {inspectedReceipt.confidence}% conf.
+                  <span className="font-mono text-[12px] text-gold">
+                    {inspectedReceipt.operationId}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded px-2 py-0.5 bg-amethyst/15 border border-amethyst/30 font-mono text-[11px] text-amethyst">
+                    <Sparkles className="w-3 h-3" />
+                    {modelLabel} · {inspectedReceipt.confidence}%
                   </span>
                 </div>
                 <p className="text-[12px] text-text-2 mt-0.5">
-                  {inspectedReceipt.clientName} · {inspectedReceipt.lineName} ({inspectedReceipt.network})
+                  {inspectedReceipt.clientName} · {inspectedReceipt.lineName}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onSelectReceiptId(null)}
-                className="text-text-2 hover:text-text-1"
+                className="h-8 w-8 rounded-md hover:bg-surface-3 flex items-center justify-center text-text-2"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Vista simulada del comprobante bancario */}
-              <div className="rounded-[10px] border border-border-strong bg-surface-2 p-4 flex flex-col justify-between gap-3">
-                <div className="flex items-center justify-between border-b border-border-subtle pb-2">
-                  <span className="font-headline text-[14px] font-semibold text-text-1">
-                    {inspectedReceipt.bank}
-                  </span>
-                  <span className="font-mono text-[11px] text-text-2">
-                    Comprobante de transferencia
-                  </span>
-                </div>
-                <div className="py-3 text-center border-b border-border-subtle">
-                  <p className="text-[11px] uppercase text-text-3">
-                    Importe transferido
-                  </p>
-                  <p
-                    className={`font-kpi text-[28px] font-semibold tabular-nums mt-1 ${
-                      inspectedReceipt.amount === null
-                        ? 'text-warning'
-                        : 'text-text-1'
-                    }`}
-                  >
-                    {inspectedReceipt.amountDisplay}
-                  </p>
-                </div>
-                <div className="flex flex-col gap-2 text-[12px]">
-                  <div className="flex justify-between">
-                    <span className="text-text-2">Titular origen</span>
-                    <span className="text-text-1 font-medium text-right">
-                      {inspectedReceipt.holderName}
+            <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Izquierda: Comprobante visual */}
+              <div className="rounded-xl border border-white/[0.08] bg-surface-1 p-5 flex flex-col justify-between gap-4">
+                <div>
+                  <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                    <span className="font-headline text-[15px] font-semibold text-text-1">
+                      {inspectedReceipt.bank}
+                    </span>
+                    <span className="font-mono text-[11px] text-text-3">
+                      Comprobante Transferencia
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-text-2">Fecha y hora</span>
-                    <span className="text-text-1 font-mono text-[11px]">
-                      {inspectedReceipt.extractedDate}
-                    </span>
+
+                  <div className="py-6 text-center border-b border-white/[0.06]">
+                    <p className="text-[11px] uppercase tracking-wider text-text-3">
+                      Importe detectado
+                    </p>
+                    <p
+                      className={`font-kpi text-[32px] font-semibold tabular-nums mt-1 ${
+                        inspectedReceipt.amount === null
+                          ? 'text-ruby'
+                          : 'text-gold'
+                      }`}
+                    >
+                      {inspectedReceipt.amount !== null
+                        ? formatMoney(
+                            inspectedReceipt.amount,
+                            currency,
+                            usdRate
+                          )
+                        : inspectedReceipt.amountDisplay}
+                    </p>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-text-2">Operación</span>
-                    <span className="text-text-1 font-mono text-[11px]">
-                      {inspectedReceipt.operationId}
-                    </span>
+
+                  <div className="mt-4 flex flex-col gap-2.5 text-[12px]">
+                    <div className="flex justify-between">
+                      <span className="text-text-2">Titular origen</span>
+                      <span className="text-text-1 font-medium text-right">
+                        {inspectedReceipt.holderName}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-text-2">Alias destino</span>
+                      <span className="font-mono text-[11px] text-emerald">
+                        {inspectedReceipt.destinationAlias}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-text-2">Fecha y hora</span>
+                      <span className="font-mono text-[11px] text-text-1">
+                        {inspectedReceipt.extractedDate}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-text-2">Código operación</span>
+                      <span className="font-mono text-[11px] text-text-1">
+                        {inspectedReceipt.operationId}
+                      </span>
+                    </div>
                   </div>
                 </div>
+
                 <button
                   type="button"
                   onClick={() => onReanalyzeReceipt(inspectedReceipt.id)}
-                  className="mt-1 h-8 px-3 rounded-[6px] border border-border-strong bg-surface-3 hover:bg-surface-1 text-[12px] font-medium text-accent-soft inline-flex items-center justify-center gap-1.5 transition-colors"
+                  className="h-9 px-3 rounded-md border border-amethyst/35 bg-amethyst/10 hover:bg-amethyst/20 text-[12px] font-medium text-amethyst inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Re-analizar con {modelBadge}</span>
+                  <span>Re-analizar con {modelLabel}</span>
                 </button>
               </div>
 
-              {/* Decisión humana */}
-              <div className="flex flex-col justify-between gap-3">
-                <div className="flex flex-col gap-3">
-                  <div className="rounded-[8px] border border-border-subtle bg-surface-2 p-3">
-                    <p className="text-[11px] font-medium uppercase text-text-3 mb-1">
-                      Resumen IA
+              {/* Derecha: Campos IA + Decisión */}
+              <div className="flex flex-col justify-between gap-4">
+                <div className="flex flex-col gap-3.5">
+                  <div className="rounded-lg border border-white/[0.06] bg-surface-1 p-3.5">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-text-3 mb-1">
+                      Diagnóstico del lector IA
                     </p>
-                    <p className="text-[13px] text-text-1 leading-[18px]">
+                    <p className="text-[13px] text-text-1 leading-relaxed">
                       {inspectedReceipt.summaryAI}
                     </p>
                   </div>
 
                   {inspectedReceipt.warnings.length > 0 && (
-                    <div className="rounded-[8px] border border-danger/40 bg-surface-2 p-3 flex flex-col gap-1.5">
-                      <p className="text-[11px] font-medium uppercase text-danger flex items-center gap-1">
+                    <div className="rounded-lg border border-ruby/35 bg-ruby/10 p-3.5 flex flex-col gap-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-ruby flex items-center gap-1.5">
                         <AlertTriangle className="w-3.5 h-3.5" />
-                        Advertencias detectadas
+                        Alertas de fraude / lectura
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {inspectedReceipt.warnings.map((w) => (
                           <span
                             key={w.label}
-                            className={`rounded-[6px] border px-2 py-0.5 text-[11px] font-medium ${
-                              w.tone === 'danger'
-                                ? 'border-danger text-danger'
-                                : 'border-warning text-warning'
+                            className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
+                              w.tone === 'ruby'
+                                ? 'border-ruby/40 bg-surface-2 text-ruby'
+                                : 'border-amber/40 bg-surface-2 text-amber'
                             }`}
                           >
                             {w.label}
@@ -637,41 +620,63 @@ export default function ReceiptsView({
                   )}
 
                   {inspectedReceipt.status === 'pending' && (
-                    <div>
-                      <label className="block text-[12px] font-medium text-text-2 mb-1">
-                        Confirmar o corregir monto a acreditar (ARS)
+                    <>
+                      <div>
+                        <label className="block text-[12px] font-medium text-text-2 mb-1.5">
+                          Monto verificado a acreditar (ARS)
+                        </label>
+                        <input
+                          type="number"
+                          value={editAmount}
+                          onChange={(e) => setEditAmount(e.target.value)}
+                          placeholder="Ej: 45000"
+                          className="w-full h-9 px-3 rounded-md border border-white/[0.1] bg-surface-3 text-[14px] font-semibold text-gold tabular-nums focus:outline-none focus:border-gold"
+                        />
+                      </div>
+
+                      <label className="rounded-lg border border-amethyst/30 bg-amethyst/10 p-3 flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={sendMetaPurchase}
+                          onChange={(e) =>
+                            setSendMetaPurchase(e.target.checked)
+                          }
+                          className="mt-0.5 rounded border-amethyst bg-surface-1 text-amethyst focus:ring-amethyst"
+                        />
+                        <div className="text-[12px]">
+                          <p className="font-medium text-text-1 flex items-center gap-1.5">
+                            <SendHorizontal className="w-3.5 h-3.5 text-amethyst" />
+                            Disparar Purchase a Meta CAPI al confirmar
+                          </p>
+                          <p className="text-[11px] text-text-2 mt-0.5">
+                            Atribuye la conversión a la campaña de origen.
+                          </p>
+                        </div>
                       </label>
-                      <input
-                        type="number"
-                        value={editAmount}
-                        onChange={(e) => setEditAmount(e.target.value)}
-                        placeholder="Ej: 45000"
-                        className="w-full h-9 px-3 rounded-[6px] border border-border-strong bg-surface-2 text-[13px] text-text-1 tabular-nums focus:outline-none focus:border-accent"
-                      />
-                    </div>
+                    </>
                   )}
 
                   {showRejectBox && inspectedReceipt.status === 'pending' && (
-                    <div className="rounded-[8px] border border-danger bg-surface-2 p-3 flex flex-col gap-2">
+                    <div className="rounded-lg border border-ruby/40 bg-surface-1 p-3 flex flex-col gap-2">
                       <label className="text-[12px] font-medium text-text-1">
-                        Motivo de rechazo
+                        Motivo del rechazo
                       </label>
                       <select
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
-                        className="h-8 px-2 rounded-[6px] border border-border-strong bg-surface-1 text-[12px] text-text-1"
+                        className="h-8 px-2.5 rounded-md border border-white/[0.1] bg-surface-3 text-[12px] text-text-1"
                       >
                         <option value="No entró el dinero">
                           No entró el dinero
                         </option>
-                        <option value="Captura ilegible">
-                          Captura ilegible
-                        </option>
                         <option value="Comprobante duplicado">
                           Comprobante duplicado
                         </option>
-                        <option value="Titular no coincide">
-                          Titular no coincide
+                        <option value="Captura ilegible">
+                          Captura ilegible
+                        </option>
+                        <option value="Destino distinto">
+                          Destino distinto
                         </option>
                       </select>
                       <button
@@ -680,7 +685,7 @@ export default function ReceiptsView({
                           onRejectReceipt(inspectedReceipt.id, rejectReason);
                           onSelectReceiptId(null);
                         }}
-                        className="h-8 px-3 rounded-[6px] bg-danger text-on-danger text-[12px] font-medium"
+                        className="h-8 px-3 rounded-md bg-ruby text-on-ruby text-[12px] font-semibold"
                       >
                         Confirmar rechazo
                       </button>
@@ -688,29 +693,13 @@ export default function ReceiptsView({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-subtle">
-                  {inspectedReceipt.chatId ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onJumpToChat(inspectedReceipt.chatId!);
-                        onSelectReceiptId(null);
-                      }}
-                      className="h-8 px-3 rounded-[6px] border border-border-strong bg-surface-2 hover:bg-surface-3 text-[12px] font-medium text-text-1 inline-flex items-center gap-1.5"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span>Ir al chat</span>
-                    </button>
-                  ) : (
-                    <span />
-                  )}
-
+                <div className="flex flex-col gap-2 pt-4 border-t border-white/[0.06]">
                   {inspectedReceipt.status === 'pending' ? (
-                    <div className="flex items-center gap-2">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <button
                         type="button"
                         onClick={() => setShowRejectBox((v) => !v)}
-                        className="h-8 px-3 rounded-[6px] border border-danger text-danger hover:bg-danger/10 text-[12px] font-medium"
+                        className="h-10 px-4 rounded-md border border-ruby/50 bg-ruby/10 hover:bg-ruby/20 text-ruby text-[13px] font-semibold transition-colors"
                       >
                         Rechazar
                       </button>
@@ -722,28 +711,50 @@ export default function ReceiptsView({
                             [inspectedReceipt.id],
                             Number.isFinite(parsed) && parsed > 0
                               ? parsed
-                              : undefined
+                              : undefined,
+                            sendMetaPurchase
                           );
                           onSelectReceiptId(null);
                         }}
-                        className="h-8 px-3.5 rounded-[6px] bg-accent hover:bg-accent/90 text-on-accent text-[12px] font-medium inline-flex items-center gap-1.5"
+                        className="h-10 px-4 rounded-md gold-gradient text-on-gold text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Confirmar y cargar</span>
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Confirmar y enviar a Meta</span>
                       </button>
                     </div>
                   ) : (
-                    <span
-                      className={`text-[12px] font-medium ${
-                        inspectedReceipt.status === 'approved'
-                          ? 'text-success'
-                          : 'text-danger'
-                      }`}
+                    <div className="rounded-lg border border-white/[0.06] bg-surface-1 p-3 flex items-center justify-between text-[12px]">
+                      <span
+                        className={
+                          inspectedReceipt.status === 'approved'
+                            ? 'text-emerald font-medium'
+                            : 'text-ruby font-medium'
+                        }
+                      >
+                        {inspectedReceipt.status === 'approved'
+                          ? `Aprobado por ${inspectedReceipt.approvedBy || 'Cajero'}`
+                          : `Rechazado · ${inspectedReceipt.rejectionReason}`}
+                      </span>
+                      {inspectedReceipt.metaEventId && (
+                        <span className="font-mono text-[11px] text-amethyst">
+                          {inspectedReceipt.metaEventId}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {inspectedReceipt.chatId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onJumpToChat(inspectedReceipt.chatId!);
+                        onSelectReceiptId(null);
+                      }}
+                      className="h-8 px-3 rounded-md border border-white/[0.08] bg-surface-3 hover:border-gold/30 text-[12px] font-medium text-text-1 inline-flex items-center justify-center gap-1.5"
                     >
-                      {inspectedReceipt.status === 'approved'
-                        ? `Aprobado por ${inspectedReceipt.approvedBy || 'Agente'}`
-                        : `Inválido · ${inspectedReceipt.rejectionReason || 'Rechazado'}`}
-                    </span>
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>Ir al chat del jugador</span>
+                    </button>
                   )}
                 </div>
               </div>

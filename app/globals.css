@@ -1,62 +1,79 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #09090B;
-  --color-on-canvas: #FAFAFA;
-  --color-surface-1: #111114;
-  --color-on-surface-1: #FAFAFA;
-  --color-surface-2: #16161A;
-  --color-on-surface-2: #FAFAFA;
-  --color-surface-3: #1C1C22;
-  --color-on-surface-3: #FAFAFA;
-  --color-accent: #7C3AED;
-  --color-on-accent: #FFFFFF;
-  --color-accent-soft: #A78BFA;
-  --color-on-accent-soft: #09090B;
-  --color-success: #10B981;
-  --color-on-success: #052E16;
-  --color-warning: #F59E0B;
-  --color-on-warning: #1C1917;
-  --color-danger: #EF4444;
-  --color-on-danger: #FAFAFA;
-  --color-info: #3B82F6;
-  --color-on-info: #FAFAFA;
-  --color-text-1: #FAFAFA;
-  --color-text-2: #A1A1AA;
-  --color-text-3: #71717A;
-  --color-border-subtle: #222229;
-  --color-border-strong: #2E2E38;
+  --color-canvas: #06070B;
+  --color-on-canvas: #F8FAFC;
+  --color-surface-1: #0C0E14;
+  --color-on-surface-1: #F8FAFC;
+  --color-surface-2: #12151E;
+  --color-on-surface-2: #F8FAFC;
+  --color-surface-3: #181C28;
+  --color-on-surface-3: #F8FAFC;
 
-  --radius-control: 6px;
-  --radius-card: 10px;
-  --radius-modal: 14px;
+  --color-gold: #E5B95C;
+  --color-gold-deep: #C99733;
+  --color-on-gold: #090A0F;
+
+  --color-emerald: #10B981;
+  --color-on-emerald: #042F2E;
+
+  --color-amethyst: #8B5CF6;
+  --color-on-amethyst: #FFFFFF;
+
+  --color-ruby: #F43F5E;
+  --color-on-ruby: #FFFFFF;
+
+  --color-amber: #F59E0B;
+
+  --color-text-1: #F4F5F7;
+  --color-text-2: #9CA3AF;
+  --color-text-3: #6B7280;
+
+  --color-border-metal: rgba(255, 255, 255, 0.06);
+  --color-border-metal-strong: rgba(255, 255, 255, 0.12);
+  --color-border-gold: rgba(229, 185, 92, 0.25);
 
   --font-headline: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-label: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-kpi: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-spline-mono), ui-monospace, monospace;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 @layer base {
   html,
   body {
-    background-color: #09090B;
-    color: #FAFAFA;
+    background-color: #06070B;
+    color: #F4F5F7;
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   * {
-    border-color: #222229;
+    border-color: rgba(255, 255, 255, 0.06);
   }
 }
 
-/* Custom sleek dark scrollbar */
+.gold-gradient {
+  background: linear-gradient(135deg, #E5B95C 0%, #C99733 100%);
+}
+
+.gold-gradient:hover {
+  background: linear-gradient(135deg, #ECC673 0%, #D4A33F 100%);
+}
+
+.gold-border {
+  border-color: rgba(229, 185, 92, 0.25);
+}
+
+.metallic-border {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Custom luxury obsidian scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -64,10 +81,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2E2E38;
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3F3F4E;
+  background: rgba(229, 185, 92, 0.35);
 }

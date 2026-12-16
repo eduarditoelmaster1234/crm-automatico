@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Search,
   Inbox,
-  ReceiptText,
-  Phone,
+  ScanText,
+  Smartphone,
+  CalendarClock,
+  TrendingUp,
+  Layers,
   Users,
-  BarChart3,
   Settings,
   X,
   ArrowRight,
@@ -30,7 +32,7 @@ export default function CommandPalette({
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleClose = React.useCallback(() => {
+  const handleClose = useCallback(() => {
     setQuery('');
     onClose();
   }, [onClose]);
@@ -68,42 +70,56 @@ export default function CommandPalette({
       {
         id: 'nav-inbox',
         title: 'Bandeja de entrada',
-        subtitle: 'Conversaciones y ficha de clientes',
+        subtitle: 'Atención de cajeros y ficha VIP',
         section: 'inbox',
         icon: Inbox,
       },
       {
         id: 'nav-receipts',
-        title: 'Comprobantes y auditoría IA',
-        subtitle: 'Cola de revisión humana',
+        title: 'Comprobantes IA',
+        subtitle: 'Auditoría y disparo automático a Meta CAPI',
         section: 'receipts',
-        icon: ReceiptText,
+        icon: ScanText,
+      },
+      {
+        id: 'nav-agenda',
+        title: 'Agenda & Tracking',
+        subtitle: 'Clics en landing, chats y compras',
+        section: 'agenda',
+        icon: CalendarClock,
       },
       {
         id: 'nav-performance',
-        title: 'Rendimiento',
-        subtitle: 'KPIs, embudo y atribución por anuncio',
+        title: 'Rendimiento & ROAS',
+        subtitle: 'Neto, embudo y atribución por anuncio',
         section: 'performance',
-        icon: BarChart3,
+        icon: TrendingUp,
       },
       {
         id: 'nav-lines',
-        title: 'Líneas de WhatsApp',
-        subtitle: 'Estado, calidad y reconexión',
+        title: 'Líneas propias',
+        subtitle: 'WhatsApp QR, Meta Cloud y rotación',
         section: 'lines',
-        icon: Phone,
+        icon: Smartphone,
       },
       {
         id: 'nav-agents',
         title: 'Agentes y actividad',
-        subtitle: 'Permisos y registro de eventos',
+        subtitle: 'Operadores y auditoría en vivo',
         section: 'agents',
         icon: Users,
       },
       {
+        id: 'nav-plans',
+        title: 'Planes / Días',
+        subtitle: 'Saldo de días de líneas y reventa',
+        section: 'plans',
+        icon: Layers,
+      },
+      {
         id: 'nav-settings',
         title: 'Configuración',
-        subtitle: 'Lector IA, Redes, QR y Plantillas',
+        subtitle: 'Pixel Meta CAPI, Lector IA, Evolution API y plantillas',
         section: 'settings',
         icon: Settings,
       },
@@ -115,13 +131,14 @@ export default function CommandPalette({
           !q ||
           c.clientName.toLowerCase().includes(q) ||
           c.phone.toLowerCase().includes(q) ||
-          c.handle.toLowerCase().includes(q)
+          c.trackingCode.toLowerCase().includes(q) ||
+          c.fbclid.toLowerCase().includes(q)
       )
       .slice(0, 4)
       .map((c) => ({
         id: c.id,
         title: c.clientName,
-        subtitle: `Chat · ${c.phone} · ${c.lineName}`,
+        subtitle: `${c.trackingCode} · ${c.phone} · ${c.adSource}`,
         section: 'inbox' as NavSection,
         targetId: c.id,
         icon: Inbox,
@@ -139,27 +156,28 @@ export default function CommandPalette({
       .map((r) => ({
         id: r.id,
         title: `${r.operationId} · ${r.clientName}`,
-        subtitle: `Comprobante · ${r.amountDisplay} · ${r.bank}`,
+        subtitle: `${r.amountDisplay} · ${r.bank} · Meta: ${r.metaCapiStatus}`,
         section: 'receipts' as NavSection,
         targetId: r.id,
-        icon: ReceiptText,
+        icon: ScanText,
       }));
 
-    const lineHits = state.lines
+    const trackingHits = state.trackingEvents
       .filter(
-        (l) =>
+        (t) =>
           !q ||
-          l.name.toLowerCase().includes(q) ||
-          l.phone.toLowerCase().includes(q)
+          t.code.toLowerCase().includes(q) ||
+          t.campaignName.toLowerCase().includes(q) ||
+          t.title.toLowerCase().includes(q)
       )
       .slice(0, 3)
-      .map((l) => ({
-        id: l.id,
-        title: l.name,
-        subtitle: `Línea · ${l.phone} · ${l.status}`,
-        section: 'lines' as NavSection,
-        targetId: l.id,
-        icon: Phone,
+      .map((t) => ({
+        id: t.id,
+        title: `${t.code} · ${t.title}`,
+        subtitle: `${t.campaignName} · ${t.timestamp}`,
+        section: 'agenda' as NavSection,
+        targetId: t.id,
+        icon: CalendarClock,
       }));
 
     const sectionHits = sections.filter(
@@ -169,45 +187,45 @@ export default function CommandPalette({
         s.subtitle.toLowerCase().includes(q)
     );
 
-    return { sectionHits, chatHits, receiptHits, lineHits };
+    return { sectionHits, chatHits, receiptHits, trackingHits };
   }, [query, state]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-start justify-center pt-[12vh] px-4"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-start justify-center pt-[11vh] px-4"
       onClick={handleClose}
     >
       <div
-        className="w-full max-w-xl rounded-[14px] border border-border-strong bg-surface-1 shadow-2xl overflow-hidden"
+        className="w-full max-w-xl rounded-xl border border-white/[0.1] bg-surface-2 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="h-12 px-4 border-b border-border-subtle flex items-center gap-3">
-          <Search className="w-4 h-4 text-text-2 shrink-0" />
+        <div className="h-12 px-4 border-b border-white/[0.06] flex items-center gap-3">
+          <Search className="w-4 h-4 text-gold shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar cliente, operación OP-, línea o sección..."
+            placeholder="Buscar jugador, OP-, fbclid, código #A8A1... o módulo..."
             className="flex-1 bg-transparent text-[14px] text-text-1 placeholder:text-text-3 focus:outline-none"
           />
           <button
             type="button"
             onClick={handleClose}
-            className="h-7 w-7 rounded-[6px] flex items-center justify-center text-text-2 hover:bg-surface-2 hover:text-text-1"
+            className="h-7 w-7 rounded-md flex items-center justify-center text-text-2 hover:bg-surface-3 hover:text-text-1"
             aria-label="Cerrar buscador"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="max-h-[380px] overflow-y-auto p-2 flex flex-col gap-3">
+        <div className="max-h-[400px] overflow-y-auto p-2 flex flex-col gap-3">
           {results.chatHits.length > 0 && (
             <div>
               <p className="px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider text-text-3">
-                Chats y clientes
+                Jugadores & Chats
               </p>
               {results.chatHits.map((item) => {
                 const Icon = item.icon;
@@ -219,15 +237,15 @@ export default function CommandPalette({
                       onNavigate(item.section, item.targetId);
                       handleClose();
                     }}
-                    className="w-full px-2.5 py-2 rounded-[6px] flex items-center justify-between gap-3 hover:bg-surface-2 text-left transition-colors"
+                    className="w-full px-2.5 py-2 rounded-md flex items-center justify-between gap-3 hover:bg-surface-3 text-left transition-colors"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon className="w-4 h-4 text-accent-soft shrink-0" />
+                      <Icon className="w-4 h-4 text-gold shrink-0" />
                       <div className="min-w-0">
                         <p className="text-[13px] font-medium text-text-1 truncate">
                           {item.title}
                         </p>
-                        <p className="text-[12px] text-text-2 truncate">
+                        <p className="font-mono text-[11px] text-text-2 truncate">
                           {item.subtitle}
                         </p>
                       </div>
@@ -242,7 +260,7 @@ export default function CommandPalette({
           {results.receiptHits.length > 0 && (
             <div>
               <p className="px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider text-text-3">
-                Comprobantes
+                Comprobantes IA
               </p>
               {results.receiptHits.map((item) => {
                 const Icon = item.icon;
@@ -254,10 +272,10 @@ export default function CommandPalette({
                       onNavigate(item.section, item.targetId);
                       handleClose();
                     }}
-                    className="w-full px-2.5 py-2 rounded-[6px] flex items-center justify-between gap-3 hover:bg-surface-2 text-left transition-colors"
+                    className="w-full px-2.5 py-2 rounded-md flex items-center justify-between gap-3 hover:bg-surface-3 text-left transition-colors"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon className="w-4 h-4 text-warning shrink-0" />
+                      <Icon className="w-4 h-4 text-amethyst shrink-0" />
                       <div className="min-w-0">
                         <p className="text-[13px] font-medium text-text-1 truncate">
                           {item.title}
@@ -274,12 +292,12 @@ export default function CommandPalette({
             </div>
           )}
 
-          {results.lineHits.length > 0 && (
+          {results.trackingHits.length > 0 && (
             <div>
               <p className="px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider text-text-3">
-                Líneas de WhatsApp
+                Tracking & Meta Ads
               </p>
-              {results.lineHits.map((item) => {
+              {results.trackingHits.map((item) => {
                 const Icon = item.icon;
                 return (
                   <button
@@ -289,10 +307,10 @@ export default function CommandPalette({
                       onNavigate(item.section, item.targetId);
                       handleClose();
                     }}
-                    className="w-full px-2.5 py-2 rounded-[6px] flex items-center justify-between gap-3 hover:bg-surface-2 text-left transition-colors"
+                    className="w-full px-2.5 py-2 rounded-md flex items-center justify-between gap-3 hover:bg-surface-3 text-left transition-colors"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon className="w-4 h-4 text-success shrink-0" />
+                      <Icon className="w-4 h-4 text-emerald shrink-0" />
                       <div className="min-w-0">
                         <p className="text-[13px] font-medium text-text-1 truncate">
                           {item.title}
@@ -312,7 +330,7 @@ export default function CommandPalette({
           {results.sectionHits.length > 0 && (
             <div>
               <p className="px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider text-text-3">
-                Secciones
+                Módulos
               </p>
               {results.sectionHits.map((item) => {
                 const Icon = item.icon;
@@ -324,7 +342,7 @@ export default function CommandPalette({
                       onNavigate(item.section);
                       handleClose();
                     }}
-                    className="w-full px-2.5 py-2 rounded-[6px] flex items-center justify-between gap-3 hover:bg-surface-2 text-left transition-colors"
+                    className="w-full px-2.5 py-2 rounded-md flex items-center justify-between gap-3 hover:bg-surface-3 text-left transition-colors"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Icon className="w-4 h-4 text-text-2 shrink-0" />
@@ -343,15 +361,6 @@ export default function CommandPalette({
               })}
             </div>
           )}
-
-          {results.chatHits.length === 0 &&
-            results.receiptHits.length === 0 &&
-            results.lineHits.length === 0 &&
-            results.sectionHits.length === 0 && (
-              <div className="py-8 text-center text-[13px] text-text-2">
-                No se encontraron resultados para “{query}”.
-              </div>
-            )}
         </div>
       </div>
     </div>

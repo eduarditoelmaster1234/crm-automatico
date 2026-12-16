@@ -1,18 +1,22 @@
 export type NavSection =
   | 'inbox'
   | 'receipts'
+  | 'agenda'
   | 'performance'
   | 'lines'
   | 'agents'
+  | 'plans'
   | 'settings';
 
-export type NetworkFilter = 'all' | 'Red principal' | 'Z1';
+export type NetworkFilter = 'all' | 'Red Principal' | 'VIP Norte';
 
-export type RoleView = 'Dueño' | 'Superagente' | 'Agente / Cajero';
+export type RoleView = 'Dueño' | 'Superagente' | 'Cajero';
 
 export type AgentAvailability = 'Disponible' | 'Ocupado' | 'Desconectado';
 
 export type ChatStatus = 'En atención' | 'Nuevo' | 'Pendiente' | 'Resuelto';
+
+export type AdSource = 'IG Reels' | 'FB Ads' | 'Directo';
 
 export interface MessageReceiptEmbed {
   receiptId: string;
@@ -21,6 +25,7 @@ export interface MessageReceiptEmbed {
   statusLabel: string;
   bank: string;
   operationId: string;
+  aiConfidence: number;
 }
 
 export interface ChatMessage {
@@ -45,7 +50,7 @@ export interface ChatItem {
   initials: string;
   handle: string;
   phone: string;
-  network: 'Red principal' | 'Z1';
+  network: 'Red Principal' | 'VIP Norte';
   lineName: string;
   assignedAgent: string;
   status: ChatStatus;
@@ -53,6 +58,10 @@ export interface ChatItem {
   unanswered: boolean;
   hasCharge: boolean;
   isVip: boolean;
+  adSource: AdSource;
+  campaignName: string;
+  fbclid: string;
+  trackingCode: string;
   tags: string[];
   lastMessage: string;
   lastTime: string;
@@ -66,11 +75,11 @@ export interface ChatItem {
 
 export type ReceiptTabStatus = 'pending' | 'invalid' | 'approved';
 
-export type ReceiptWarningTone = 'danger' | 'warning';
+export type MetaCapiStatus = 'Enviado ✓' | 'En espera' | 'Omitido';
 
 export interface ReceiptWarning {
   label: string;
-  tone: ReceiptWarningTone;
+  tone: 'ruby' | 'amber';
 }
 
 export interface ReceiptItem {
@@ -80,42 +89,72 @@ export interface ReceiptItem {
   chatId?: string;
   summaryAI: string;
   agentName: string;
-  network: 'Red principal' | 'Z1';
+  network: 'Red Principal' | 'VIP Norte';
   lineName: string;
   amount: number | null;
   amountDisplay: string;
   bank: string;
   holderName: string;
+  destinationAlias: string;
   extractedDate: string;
   confidence: number;
   warnings: ReceiptWarning[];
   waitLabel: string;
   waitUrgent?: boolean;
   status: ReceiptTabStatus;
+  metaCapiStatus: MetaCapiStatus;
+  metaEventId?: string;
   rejectionReason?: string;
   approvedBy?: string;
   approvedAt?: string;
 }
 
-export type LineStatus = 'Funcionando' | 'Con problemas';
+export type TrackingEventType = 'click' | 'chat' | 'sale';
+
+export interface TrackingEvent {
+  id: string;
+  type: TrackingEventType;
+  code: string;
+  source: 'ig' | 'fb' | 'direct';
+  campaignName: string;
+  title: string;
+  subtitle: string;
+  phone?: string;
+  clientName?: string;
+  amount?: number;
+  metaCapiSent: boolean;
+  metaEventName?: 'Lead' | 'Purchase' | 'Contact';
+  fbclid: string;
+  network: 'Red Principal' | 'VIP Norte';
+  lineName: string;
+  dateGroup: string;
+  timestamp: string;
+  chatId?: string;
+  receiptId?: string;
+}
+
+export type LineStatus = 'Activa' | 'Pausada' | 'Con problemas';
 export type LineQuality = 'Alta' | 'Media' | 'Baja';
-export type LineNameStatus = 'Aprobado' | 'En revisión' | 'Rechazado';
+export type LineProvider = 'Evolution API / QR propio' | 'Meta Cloud API';
 
 export interface WhatsAppLine {
   id: string;
   name: string;
   phone: string;
-  network: 'Red principal' | 'Z1';
-  provider: 'Zernio' | 'Meta' | 'Evolution';
+  network: 'Red Principal' | 'VIP Norte';
+  provider: LineProvider;
   status: LineStatus;
   quality: LineQuality;
   dailySent: number;
   dailyLimit: number | null;
-  waNameStatus: LineNameStatus;
+  waNameStatus: 'Aprobado' | 'En revisión';
   chatsCount: number;
   lastSyncDate: string;
+  expiresAt: string;
+  daysRemaining: number;
+  trafficWeight: number;
   issueMessage?: string;
-  issueType?: 'zernio_missing' | 'meta_offline';
+  issueType?: 'qr_disconnected' | 'meta_offline';
   archived: boolean;
 }
 
@@ -124,24 +163,42 @@ export interface AgentItem {
   name: string;
   handle: string;
   email: string;
-  network: 'Red principal' | 'Z1';
+  network: 'Red Principal' | 'VIP Norte';
   role: RoleView;
   visibleLines: 'Todas' | string[];
   active: boolean;
   isCurrentUser?: boolean;
+  closedSalesToday: number;
+  loadedToday: number;
 }
+
+export type ActivityCategory =
+  | 'charge'
+  | 'reject'
+  | 'meta_capi'
+  | 'line_error'
+  | 'system';
 
 export interface ActivityEvent {
   id: string;
   dateGroup: string;
+  timestamp: string;
   actor: string;
+  category: ActivityCategory;
   description: string;
-  tone?: 'normal' | 'danger';
+  tone?: 'normal' | 'ruby' | 'amethyst' | 'emerald';
   targetSection?: NavSection;
   targetId?: string;
 }
 
-export type AIModelId = 'haiku-5.5' | 'sonnet-5.5' | 'opus-5.5';
+export interface DayLedgerEntry {
+  id: string;
+  date: string;
+  type: 'compra' | 'consumo' | 'envio';
+  description: string;
+  deltaDays: number;
+  amountUSD?: number;
+}
 
 export interface WhatsAppTemplate {
   id: string;
@@ -152,28 +209,32 @@ export interface WhatsAppTemplate {
   window24h: boolean;
 }
 
-export interface NetworkConfig {
-  id: 'Red principal' | 'Z1';
-  name: 'Red principal' | 'Z1';
-  activeLines: number;
-  scaleOSStatus: 'Conectado (demo)' | 'Sin cargar';
-  webhookUrl: string;
-  isolated: boolean;
-}
+export type AIModelId = 'fast-ocr' | 'precision-vision' | 'audit-pro';
 
 export interface CRMState {
   chats: ChatItem[];
   receipts: ReceiptItem[];
+  trackingEvents: TrackingEvent[];
   lines: WhatsAppLine[];
   agents: AgentItem[];
   activities: ActivityEvent[];
   templates: WhatsAppTemplate[];
-  networks: NetworkConfig[];
+  availableDays: number;
+  dayLedger: DayLedgerEntry[];
+  // Settings
+  metaPixelId: string;
+  metaAccessToken: string;
+  metaTestEventCode: string;
+  metaAutoCapi: boolean;
   selectedAIModel: AIModelId;
-  autoEscalateAI: boolean;
+  aiConfidenceThreshold: number;
+  aiAutoRetry: boolean;
   evolutionApiUrl: string;
-  qrDemoEnabled: boolean;
-  webhookVerifiedAt: string | null;
+  rotationMode: 'Equitativa (Round-Robin)' | 'Por calidad Meta' | 'Ponderada manual';
+  outboundWebhookUrl: string;
+  outboundWebhookEnabled: boolean;
+  currency: 'ARS' | 'USD';
+  usdRate: number;
 }
 
 export type PerformancePeriod = 'Hoy' | '7 días' | '30 días' | 'Este mes';
