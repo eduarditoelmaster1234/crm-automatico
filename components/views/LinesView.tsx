@@ -32,7 +32,7 @@ interface LinesViewProps {
   onAddLine: (
     name: string,
     phone: string,
-    network: 'Red Principal' | 'VIP Norte',
+    network: 'Red Principal' | 'Red Norte',
     provider: LineProvider
   ) => void;
   onRefreshLines: () => void;
@@ -60,7 +60,7 @@ export default function LinesView({
   const [connectTab, setConnectTab] = useState<'qr' | 'meta'>('qr');
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('+54 9 11 ');
-  const [newNetwork, setNewNetwork] = useState<'Red Principal' | 'VIP Norte'>(
+  const [newNetwork, setNewNetwork] = useState<'Red Principal' | 'Red Norte'>(
     'Red Principal'
   );
   const [metaPhoneId, setMetaPhoneId] = useState('448912004821903');
@@ -483,7 +483,7 @@ export default function LinesView({
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                    placeholder="Ej: Sala 03 VIP"
+                    placeholder="Ej: Sala 03"
                     className="w-full h-9 px-3 rounded-lg border border-white/[0.08] bg-surface-1 text-[13px] text-text-1 focus:outline-none focus:border-gold"
                   />
                 </div>
@@ -495,13 +495,13 @@ export default function LinesView({
                     value={newNetwork}
                     onChange={(e) =>
                       setNewNetwork(
-                        e.target.value as 'Red Principal' | 'VIP Norte'
+                        e.target.value as 'Red Principal' | 'Red Norte'
                       )
                     }
                     className="w-full h-9 px-2.5 rounded-lg border border-white/[0.08] bg-surface-1 text-[13px] text-text-1 focus:outline-none focus:border-gold"
                   >
                     <option value="Red Principal">Red Principal</option>
-                    <option value="VIP Norte">VIP Norte</option>
+                    <option value="Red Norte">Red Norte</option>
                   </select>
                 </div>
               </div>

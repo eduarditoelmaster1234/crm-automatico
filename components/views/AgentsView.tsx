@@ -61,7 +61,7 @@ export default function AgentsView({
   const [newName, setNewName] = useState('');
   const [newHandle, setNewHandle] = useState('@');
   const [newEmail, setNewEmail] = useState('');
-  const [newNetwork, setNewNetwork] = useState<'Red Principal' | 'VIP Norte'>(
+  const [newNetwork, setNewNetwork] = useState<'Red Principal' | 'Red Norte'>(
     'Red Principal'
   );
   const [newRole, setNewRole] = useState<RoleView>('Cajero');
@@ -450,13 +450,13 @@ export default function AgentsView({
                   value={newNetwork}
                   onChange={(e) =>
                     setNewNetwork(
-                      e.target.value as 'Red Principal' | 'VIP Norte'
+                      e.target.value as 'Red Principal' | 'Red Norte'
                     )
                   }
                   className="w-full h-9 px-2.5 rounded-lg border border-white/[0.08] bg-surface-1 text-[13px] text-text-1"
                 >
                   <option value="Red Principal">Red Principal</option>
-                  <option value="VIP Norte">VIP Norte</option>
+                  <option value="Red Norte">Red Norte</option>
                 </select>
               </div>
               <div className="flex justify-end gap-2 pt-2">

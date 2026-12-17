@@ -24,20 +24,20 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Vértice Casino CRM — Lounge Operativo VIP & Meta CAPI Nativo',
+  title: 'Vértice Casino CRM — Lounge Operativo & Meta CAPI Nativo',
   description:
-    'CRM omnicanal para operaciones iGaming / Casino VIP: bandeja de cajeros, auditoría IA, Meta CAPI automático, tracking de clics, líneas WhatsApp propias y gestión de días.',
+    'CRM omnicanal para operaciones iGaming: bandeja de cajeros, auditoría IA, Meta CAPI automático, tracking de clics, líneas WhatsApp propias y gestión de días.',
   openGraph: {
     title: 'Vértice Casino CRM',
     description:
-      'CRM omnicanal para operaciones iGaming / Casino VIP con auditoría IA y Meta CAPI nativo.',
+      'CRM omnicanal para operaciones iGaming con auditoría IA y Meta CAPI nativo.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Vértice Casino CRM',
     description:
-      'CRM omnicanal para operaciones iGaming / Casino VIP con auditoría IA y Meta CAPI nativo.',
+      'CRM omnicanal para operaciones iGaming con auditoría IA y Meta CAPI nativo.',
   },
 };
 

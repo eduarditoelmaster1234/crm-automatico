@@ -4,15 +4,11 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, Info } from 'lucide-react';
 import {
-  AIModelId,
-  AgentAvailability,
   AgentItem,
   CRMState,
   LineProvider,
   NavSection,
   NetworkFilter,
-  RoleView,
-  WhatsAppTemplate,
 } from '@/lib/types';
 import {
   INITIAL_CRM_STATE,
@@ -29,9 +25,10 @@ import LinesView from './views/LinesView';
 import AgentsView from './views/AgentsView';
 import PlansView from './views/PlansView';
 import SettingsView from './views/SettingsView';
+import ProfileView from './views/ProfileView';
 import RoasCalculatorModal from './views/RoasCalculatorModal';
 
-const STORAGE_KEY = 'vertice_casino_crm_v1';
+const STORAGE_KEY = 'vertice_casino_crm_v2';
 
 interface ToastMessage {
   id: string;
@@ -44,10 +41,9 @@ export default function CRMApp() {
   const [hydrated, setHydrated] = useState(false);
 
   const [activeSection, setActiveSection] = useState<NavSection>('inbox');
+  const [previousSection, setPreviousSection] =
+    useState<NavSection>('settings');
   const [networkFilter, setNetworkFilter] = useState<NetworkFilter>('all');
-  const [roleView, setRoleView] = useState<RoleView>('Dueño');
-  const [availability, setAvailability] =
-    useState<AgentAvailability>('Disponible');
   const [commandOpen, setCommandOpen] = useState(false);
   const [roasModalOpen, setRoasModalOpen] = useState(false);
 
@@ -78,6 +74,7 @@ export default function CRMApp() {
           const parsed = JSON.parse(raw) as CRMState;
           if (
             parsed &&
+            parsed.userProfile &&
             Array.isArray(parsed.chats) &&
             Array.isArray(parsed.receipts) &&
             Array.isArray(parsed.trackingEvents)
@@ -113,11 +110,17 @@ export default function CRMApp() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const currentActorName = useMemo(() => {
-    if (roleView === 'Dueño') return 'Franco Rinaldi';
-    if (roleView === 'Superagente') return 'Carolina Méndez';
-    return 'Tomás Villalba';
-  }, [roleView]);
+  const currentActorName = state.userProfile.name;
+
+  const selectSection = useCallback(
+    (next: NavSection) => {
+      if (next === 'profile' && activeSection !== 'profile') {
+        setPreviousSection(activeSection);
+      }
+      setActiveSection(next);
+    },
+    [activeSection]
+  );
 
   const unreadChatsCount = useMemo(() => {
     return state.chats
@@ -206,7 +209,6 @@ export default function CRMApp() {
               ...c,
               lastMessage: `Comprobante adjunto (${opId})`,
               lastTime: time,
-              hasCharge: true,
               messages: [
                 ...c.messages,
                 {
@@ -242,7 +244,7 @@ export default function CRMApp() {
           amountDisplay: formatMoney(amount, prev.currency, prev.usdRate),
           bank: 'Banco del Sur',
           holderName: chat.clientName,
-          destinationAlias: 'vertice.lounge.vip',
+          destinationAlias: 'vertice.lounge.ar',
           extractedDate: `16/12/2026 ${time}`,
           confidence: 96,
           warnings: [],
@@ -285,7 +287,7 @@ export default function CRMApp() {
           chargesCount: nextCount,
           averageCharge: Math.round(nextTotal / nextCount),
           lastChargeDate: '16/12/2026',
-          hasCharge: true,
+          commercialStatus: 'Venta',
           unanswered: false,
           status: 'Resuelto',
           lastMessage: `Carga acreditada: ${formatMoney(
@@ -303,7 +305,7 @@ export default function CRMApp() {
                 amount,
                 prev.currency,
                 prev.usdRate
-              )}${bonusPct > 0 ? ` + ${bonusPct}% bono VIP` : ''} (${bank} · ${operationId}).`,
+              )}${bonusPct > 0 ? ` + ${bonusPct}% bono` : ''} (${bank} · ${operationId}).`,
               timestamp: time,
               readStatus: 'Leído',
             },
@@ -341,7 +343,7 @@ export default function CRMApp() {
         ...prev.trackingEvents,
       ],
       agents: prev.agents.map((ag) =>
-        ag.name === currentActorName
+        ag.isCurrentUser || ag.name === currentActorName
           ? {
               ...ag,
               closedSalesToday: ag.closedSalesToday + 1,
@@ -401,20 +403,6 @@ export default function CRMApp() {
     showToast('Nota interna guardada');
   };
 
-  const handleToggleVip = (chatId: string) => {
-    setState((prev) => ({
-      ...prev,
-      chats: prev.chats.map((c) => {
-        if (c.id !== chatId) return c;
-        const nextVip = !c.isVip;
-        const tags = nextVip
-          ? Array.from(new Set(['VIP', ...c.tags]))
-          : c.tags.filter((t) => t !== 'VIP');
-        return { ...c, isVip: nextVip, tags };
-      }),
-    }));
-  };
-
   const handleAddTag = (chatId: string, tag: string) => {
     setState((prev) => ({
       ...prev,
@@ -423,7 +411,6 @@ export default function CRMApp() {
           ? {
               ...c,
               tags: [...c.tags, tag],
-              isVip: tag.toUpperCase() === 'VIP' ? true : c.isVip,
             }
           : c
       ),
@@ -438,7 +425,6 @@ export default function CRMApp() {
           ? {
               ...c,
               tags: c.tags.filter((t) => t !== tag),
-              isVip: tag.toUpperCase() === 'VIP' ? false : c.isVip,
             }
           : c
       ),
@@ -503,6 +489,7 @@ export default function CRMApp() {
           chargesCount: nextCount,
           averageCharge: Math.round(nextTotal / nextCount),
           lastChargeDate: '16/12/2026',
+          commercialStatus: 'Venta' as const,
           status: 'Resuelto' as const,
           unanswered: false,
           messages: c.messages.map((m) =>
@@ -584,7 +571,7 @@ export default function CRMApp() {
         chats: updatedChats,
         trackingEvents: [...newTracking, ...prev.trackingEvents],
         agents: prev.agents.map((ag) =>
-          ag.name === currentActorName
+          ag.isCurrentUser || ag.name === currentActorName
             ? {
                 ...ag,
                 closedSalesToday: ag.closedSalesToday + targets.length,
@@ -658,7 +645,7 @@ export default function CRMApp() {
             amount: 32000,
             amountDisplay: formatMoney(32000, prev.currency, prev.usdRate),
             confidence: 95,
-            summaryAI: `Re-lectura con ${modelName}: transferencia verificada de $ 32.000 hacia alias vertice.lounge.vip.`,
+            summaryAI: `Re-lectura con ${modelName}: transferencia verificada de $ 32.000 hacia alias vertice.lounge.ar.`,
             warnings: [],
           };
         }
@@ -734,7 +721,10 @@ export default function CRMApp() {
       lines: prev.lines.map((l) => {
         if (l.id === id) return { ...l, trafficWeight: weight };
         if (targetLineId && l.id === targetLineId && weight < 50) {
-          return { ...l, trafficWeight: Math.min(100, l.trafficWeight + (50 - weight)) };
+          return {
+            ...l,
+            trafficWeight: Math.min(100, l.trafficWeight + (50 - weight)),
+          };
         }
         return l;
       }),
@@ -802,9 +792,7 @@ export default function CRMApp() {
       ),
     }));
     showToast(
-      line.archived
-        ? `${line.name} reactivada`
-        : `${line.name} desactivada`,
+      line.archived ? `${line.name} reactivada` : `${line.name} desactivada`,
       'info'
     );
   };
@@ -842,7 +830,7 @@ export default function CRMApp() {
   const handleAddLine = (
     name: string,
     phone: string,
-    network: 'Red Principal' | 'VIP Norte',
+    network: 'Red Principal' | 'Red Norte',
     provider: LineProvider
   ) => {
     const newId = `line-${Date.now()}`;
@@ -976,7 +964,7 @@ export default function CRMApp() {
   // Navigation helper
   const handleNavigate = (section?: NavSection, targetId?: string) => {
     if (!section) return;
-    setActiveSection(section);
+    selectSection(section);
     if (section === 'inbox' && targetId) {
       handleSelectChat(targetId);
     } else if (section === 'receipts' && targetId) {
@@ -998,19 +986,10 @@ export default function CRMApp() {
     <div className="h-screen overflow-hidden flex bg-canvas text-text-1">
       <Sidebar
         activeSection={activeSection}
-        onSelectSection={setActiveSection}
+        onSelectSection={selectSection}
         networkFilter={networkFilter}
         onChangeNetwork={setNetworkFilter}
-        roleView={roleView}
-        onChangeRoleView={(r) => {
-          setRoleView(r);
-          showToast(`Rol activo: ${r}`, 'info');
-        }}
-        availability={availability}
-        onChangeAvailability={(st) => {
-          setAvailability(st);
-          showToast(`Estado: ${st}`, 'info');
-        }}
+        userProfile={state.userProfile}
         unreadChatsCount={unreadChatsCount}
         pendingReceiptsCount={pendingReceiptsCount}
         problemLinesCount={problemLinesCount}
@@ -1035,7 +1014,7 @@ export default function CRMApp() {
                 selectedChatId={selectedChatId}
                 onSelectChat={handleSelectChat}
                 networkFilter={networkFilter}
-                roleView={roleView}
+                currentAgentName={currentActorName}
                 currency={state.currency}
                 usdRate={state.usdRate}
                 templates={state.templates}
@@ -1043,11 +1022,10 @@ export default function CRMApp() {
                 onSimulateAttachment={handleSimulateAttachment}
                 onRegisterCharge={handleRegisterCharge}
                 onAddNote={handleAddNote}
-                onToggleVip={handleToggleVip}
                 onAddTag={handleAddTag}
                 onRemoveTag={handleRemoveTag}
                 onOpenReceiptDetail={(receiptId) => {
-                  setActiveSection('receipts');
+                  selectSection('receipts');
                   setSelectedReceiptId(receiptId);
                 }}
               />
@@ -1066,7 +1044,7 @@ export default function CRMApp() {
                 onRejectReceipt={handleRejectReceipt}
                 onReanalyzeReceipt={handleReanalyzeReceipt}
                 onJumpToChat={(chatId) => {
-                  setActiveSection('inbox');
+                  selectSection('inbox');
                   handleSelectChat(chatId);
                 }}
                 onRefresh={() =>
@@ -1083,11 +1061,11 @@ export default function CRMApp() {
                 currency={state.currency}
                 usdRate={state.usdRate}
                 onJumpToChat={(chatId) => {
-                  setActiveSection('inbox');
+                  selectSection('inbox');
                   handleSelectChat(chatId);
                 }}
                 onOpenReceipt={(receiptId) => {
-                  setActiveSection('receipts');
+                  selectSection('receipts');
                   setSelectedReceiptId(receiptId);
                 }}
               />
@@ -1233,7 +1211,58 @@ export default function CRMApp() {
                   }));
                   showToast('Plantilla eliminada', 'info');
                 }}
-                onNavigate={setActiveSection}
+                onNavigate={selectSection}
+              />
+            )}
+
+            {activeSection === 'profile' && (
+              <ProfileView
+                userProfile={state.userProfile}
+                onBack={() =>
+                  setActiveSection(
+                    previousSection === 'profile' ? 'settings' : previousSection
+                  )
+                }
+                onUpdateName={(name) => {
+                  setState((prev) => ({
+                    ...prev,
+                    userProfile: { ...prev.userProfile, name },
+                    agents: prev.agents.map((ag) =>
+                      ag.isCurrentUser ? { ...ag, name } : ag
+                    ),
+                  }));
+                  showToast('Nombre actualizado');
+                }}
+                onUpdateWhatsApp={(whatsapp) => {
+                  setState((prev) => ({
+                    ...prev,
+                    userProfile: { ...prev.userProfile, whatsapp },
+                  }));
+                  showToast('WhatsApp de contacto guardado');
+                }}
+                onUpdateEmail={(email) => {
+                  setState((prev) => ({
+                    ...prev,
+                    userProfile: {
+                      ...prev.userProfile,
+                      email,
+                      emailConfirmed: false,
+                    },
+                    agents: prev.agents.map((ag) =>
+                      ag.isCurrentUser ? { ...ag, email } : ag
+                    ),
+                  }));
+                  showToast('Email actualizado — pendiente de confirmación');
+                }}
+                onResendConfirmation={() => {
+                  showToast(
+                    `Correo de confirmación enviado a ${state.userProfile.email}`,
+                    'info'
+                  );
+                }}
+                onChangePassword={() => {
+                  showToast('Contraseña actualizada correctamente');
+                }}
               />
             )}
           </motion.div>

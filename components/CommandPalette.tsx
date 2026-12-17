@@ -13,6 +13,7 @@ import {
   Settings,
   X,
   ArrowRight,
+  UserCog,
 } from 'lucide-react';
 import { CRMState, NavSection } from '@/lib/types';
 
@@ -70,7 +71,7 @@ export default function CommandPalette({
       {
         id: 'nav-inbox',
         title: 'Bandeja de entrada',
-        subtitle: 'Atención de cajeros y ficha VIP',
+        subtitle: 'Atención de cajeros y ficha del jugador',
         section: 'inbox',
         icon: Inbox,
       },
@@ -122,6 +123,13 @@ export default function CommandPalette({
         subtitle: 'Pixel Meta CAPI, Lector IA, Evolution API y plantillas',
         section: 'settings',
         icon: Settings,
+      },
+      {
+        id: 'nav-profile',
+        title: 'Editar datos / Perfil',
+        subtitle: 'Nombre, WhatsApp, email de contacto y contraseña',
+        section: 'profile',
+        icon: UserCog,
       },
     ];
 

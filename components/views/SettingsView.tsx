@@ -180,17 +180,26 @@ export default function SettingsView({
                 </span>
                 <div>
                   <p className="font-headline text-[15px] font-semibold text-text-1">
-                    Vértice Casino Lounge
+                    {state.userProfile.name} · Vértice Casino Lounge
                   </p>
                   <p className="text-[12px] text-text-2">
-                    franco@vertice-casino.ar · Modo: Plataforma propia 100%
+                    {state.userProfile.email} · Modo: Plataforma propia 100%
                     nativa
                   </p>
                 </div>
               </div>
-              <span className="rounded-full border border-emerald/35 bg-emerald/15 px-3 py-1 text-[11px] font-medium text-emerald">
-                ● Operación autónoma activa
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-full border border-emerald/35 bg-emerald/15 px-3 py-1 text-[11px] font-medium text-emerald">
+                  ● Operación autónoma activa
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('profile')}
+                  className="h-8 px-3 rounded-lg border border-white/[0.1] bg-surface-2 hover:bg-surface-3 hover:border-gold/30 text-[12px] font-medium text-text-1 transition-colors"
+                >
+                  Editar datos
+                </button>
+              </div>
             </div>
           </section>
 

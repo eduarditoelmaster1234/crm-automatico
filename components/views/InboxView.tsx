@@ -4,7 +4,6 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   Search,
   ChevronDown,
-  Crown,
   CreditCard,
   Paperclip,
   FileText,
@@ -18,20 +17,20 @@ import {
 } from 'lucide-react';
 import {
   ChatItem,
+  CommercialStatus,
   NetworkFilter,
-  RoleView,
   WhatsAppTemplate,
 } from '@/lib/types';
 import { formatMoney } from '@/lib/seed-data';
 
-type InboxFilterTab = 'Todos' | 'Sin responder' | 'No leídos' | 'Cargas' | 'VIP';
+type InboxFilterTab = 'Todos' | 'Sin responder' | 'Leads' | 'Ventas';
 
 interface InboxViewProps {
   chats: ChatItem[];
   selectedChatId: string;
   onSelectChat: (chatId: string) => void;
   networkFilter: NetworkFilter;
-  roleView: RoleView;
+  currentAgentName: string;
   currency: 'ARS' | 'USD';
   usdRate: number;
   templates: WhatsAppTemplate[];
@@ -46,7 +45,6 @@ interface InboxViewProps {
     sendMetaPurchase: boolean
   ) => void;
   onAddNote: (chatId: string, text: string) => void;
-  onToggleVip: (chatId: string) => void;
   onAddTag: (chatId: string, tag: string) => void;
   onRemoveTag: (chatId: string, tag: string) => void;
   onOpenReceiptDetail: (receiptId: string) => void;
@@ -57,7 +55,7 @@ export default function InboxView({
   selectedChatId,
   onSelectChat,
   networkFilter,
-  roleView,
+  currentAgentName,
   currency,
   usdRate,
   templates,
@@ -65,7 +63,6 @@ export default function InboxView({
   onSimulateAttachment,
   onRegisterCharge,
   onAddNote,
-  onToggleVip,
   onAddTag,
   onRemoveTag,
   onOpenReceiptDetail,
@@ -93,50 +90,33 @@ export default function InboxView({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const currentAgentName =
-    roleView === 'Dueño'
-      ? 'Franco Rinaldi'
-      : roleView === 'Superagente'
-        ? 'Carolina Méndez'
-        : 'Tomás Villalba';
-
-  const roleScopedChats = useMemo(() => {
-    let list = chats;
-    if (networkFilter !== 'all') {
-      list = list.filter((c) => c.network === networkFilter);
-    }
-    if (roleView === 'Cajero') {
-      const allowed = [
-        'Sala 01 · +5493562619497',
-        'Sala 02 · +5493562672074',
-      ];
-      list = list.filter((c) => allowed.includes(c.lineName));
-    }
-    return list;
-  }, [chats, networkFilter, roleView]);
+  const scopedChats = useMemo(() => {
+    if (networkFilter === 'all') return chats;
+    return chats.filter((c) => c.network === networkFilter);
+  }, [chats, networkFilter]);
 
   const availableLines = useMemo(() => {
-    const set = new Set(roleScopedChats.map((c) => c.lineName));
+    const set = new Set(scopedChats.map((c) => c.lineName));
     return ['Todas las líneas', ...Array.from(set)];
-  }, [roleScopedChats]);
+  }, [scopedChats]);
 
   const counts = useMemo(() => {
     return {
-      Todos: roleScopedChats.length,
-      'Sin responder': roleScopedChats.filter((c) => c.unanswered).length,
-      'No leídos': roleScopedChats.filter((c) => c.unreadCount > 0).length,
-      Cargas: roleScopedChats.filter((c) => c.hasCharge).length,
-      VIP: roleScopedChats.filter((c) => c.isVip).length,
+      Todos: scopedChats.length,
+      'Sin responder': scopedChats.filter((c) => c.unanswered).length,
+      Leads: scopedChats.filter((c) => c.commercialStatus === 'Lead').length,
+      Ventas: scopedChats.filter((c) => c.commercialStatus === 'Venta').length,
     };
-  }, [roleScopedChats]);
+  }, [scopedChats]);
 
   const filteredChats = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return roleScopedChats.filter((chat) => {
+    return scopedChats.filter((chat) => {
       if (activeTab === 'Sin responder' && !chat.unanswered) return false;
-      if (activeTab === 'No leídos' && chat.unreadCount === 0) return false;
-      if (activeTab === 'Cargas' && !chat.hasCharge) return false;
-      if (activeTab === 'VIP' && !chat.isVip) return false;
+      if (activeTab === 'Leads' && chat.commercialStatus !== 'Lead')
+        return false;
+      if (activeTab === 'Ventas' && chat.commercialStatus !== 'Venta')
+        return false;
       if (lineFilter !== 'Todas las líneas' && chat.lineName !== lineFilter)
         return false;
       if (onlyMine && chat.assignedAgent !== currentAgentName) return false;
@@ -151,7 +131,7 @@ export default function InboxView({
       return true;
     });
   }, [
-    roleScopedChats,
+    scopedChats,
     activeTab,
     lineFilter,
     onlyMine,
@@ -163,10 +143,10 @@ export default function InboxView({
     return (
       chats.find((c) => c.id === selectedChatId) ||
       filteredChats[0] ||
-      roleScopedChats[0] ||
+      scopedChats[0] ||
       chats[0]
     );
-  }, [chats, selectedChatId, filteredChats, roleScopedChats]);
+  }, [chats, selectedChatId, filteredChats, scopedChats]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -221,13 +201,11 @@ export default function InboxView({
     setAddingTag(false);
   };
 
-  const statusTone = (status: ChatItem['status']) => {
-    if (status === 'En atención') return 'text-gold bg-gold/10 border-gold/25';
-    if (status === 'Nuevo')
-      return 'text-amethyst bg-amethyst/15 border-amethyst/30';
-    if (status === 'Pendiente')
-      return 'text-amber bg-amber/10 border-amber/25';
-    return 'text-emerald bg-emerald/15 border-emerald/25';
+  const commercialBadgeTone = (status: CommercialStatus) => {
+    if (status === 'Venta') {
+      return 'border-emerald/30 bg-emerald/15 text-emerald';
+    }
+    return 'border-white/[0.1] bg-surface-3 text-text-2';
   };
 
   const adBadgeTone = (src: ChatItem['adSource']) => {
@@ -270,26 +248,26 @@ export default function InboxView({
             )}
           </div>
 
-          <div className="flex flex-wrap gap-1">
-            {(
-              ['Todos', 'Sin responder', 'No leídos', 'Cargas', 'VIP'] as InboxFilterTab[]
-            ).map((tab) => {
-              const active = activeTab === tab;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  className={`rounded-md px-2 py-1 text-[11px] font-medium tabular-nums transition-all duration-150 whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'gold-gradient text-on-gold font-semibold'
-                      : 'border border-white/[0.06] bg-surface-2 text-text-2 hover:text-text-1 hover:bg-surface-3'
-                  }`}
-                >
-                  {tab} {counts[tab]}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap gap-1.5">
+            {(['Todos', 'Sin responder', 'Leads', 'Ventas'] as InboxFilterTab[]).map(
+              (tab) => {
+                const active = activeTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setActiveTab(tab)}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-medium tabular-nums transition-all duration-150 whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'gold-gradient text-on-gold font-semibold'
+                        : 'border border-white/[0.06] bg-surface-2 text-text-2 hover:text-text-1 hover:bg-surface-3'
+                    }`}
+                  >
+                    {tab} {counts[tab]}
+                  </button>
+                );
+              }
+            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -358,8 +336,8 @@ export default function InboxView({
                 >
                   <span
                     className={`h-9 w-9 shrink-0 rounded-full bg-surface-3 border flex items-center justify-center font-headline text-[12px] font-semibold ${
-                      chat.isVip
-                        ? 'border-gold/45 text-gold'
+                      chat.commercialStatus === 'Venta'
+                        ? 'border-emerald/40 text-emerald'
                         : 'border-white/[0.1] text-text-1'
                     }`}
                   >
@@ -367,11 +345,8 @@ export default function InboxView({
                   </span>
                   <div className="min-w-0 flex-1 flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-medium text-text-1 truncate flex items-center gap-1.5">
-                        <span className="truncate">{chat.clientName}</span>
-                        {chat.isVip && (
-                          <Crown className="w-3.5 h-3.5 text-gold shrink-0" />
-                        )}
+                      <span className="text-[13px] font-medium text-text-1 truncate">
+                        {chat.clientName}
                       </span>
                       <span className="text-[11px] font-medium text-text-2 tabular-nums shrink-0">
                         {chat.lastTime}
@@ -391,11 +366,11 @@ export default function InboxView({
 
                     <div className="flex items-center gap-2 min-w-0 text-[11px]">
                       <span
-                        className={`rounded px-1.5 py-0.5 border font-medium whitespace-nowrap shrink-0 ${statusTone(
-                          chat.status
+                        className={`rounded px-1.5 py-0.5 border font-medium whitespace-nowrap shrink-0 ${commercialBadgeTone(
+                          chat.commercialStatus
                         )}`}
                       >
-                        {chat.status}
+                        {chat.commercialStatus}
                       </span>
                       <span
                         className={`font-medium whitespace-nowrap shrink-0 ${adBadgeTone(
@@ -424,8 +399,8 @@ export default function InboxView({
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
                   className={`h-9 w-9 shrink-0 rounded-full bg-surface-3 border flex items-center justify-center font-headline text-[12px] font-semibold ${
-                    selectedChat.isVip
-                      ? 'border-gold/50 text-gold'
+                    selectedChat.commercialStatus === 'Venta'
+                      ? 'border-emerald/45 text-emerald'
                       : 'border-white/[0.1] text-text-1'
                   }`}
                 >
@@ -436,11 +411,13 @@ export default function InboxView({
                     <h2 className="font-headline text-[15px] font-semibold text-text-1 truncate">
                       {selectedChat.clientName}
                     </h2>
-                    {selectedChat.isVip && (
-                      <span className="rounded px-1.5 py-0.5 bg-gold/15 border border-gold/30 text-[10px] font-semibold text-gold shrink-0">
-                        VIP
-                      </span>
-                    )}
+                    <span
+                      className={`rounded px-1.5 py-0.5 border text-[10px] font-semibold shrink-0 ${commercialBadgeTone(
+                        selectedChat.commercialStatus
+                      )}`}
+                    >
+                      {selectedChat.commercialStatus}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2 text-[11px] text-text-2 truncate">
                     <span className="inline-flex items-center gap-1 text-emerald shrink-0">
@@ -663,17 +640,13 @@ export default function InboxView({
                     {selectedChat.handle} · {selectedChat.phone}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onToggleVip(selectedChat.id)}
-                  className={`rounded-md px-2 py-1 text-[11px] font-semibold shrink-0 transition-colors ${
-                    selectedChat.isVip
-                      ? 'gold-gradient text-on-gold'
-                      : 'border border-white/[0.1] bg-surface-2 text-text-2 hover:text-text-1'
-                  }`}
+                <span
+                  className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold shrink-0 ${commercialBadgeTone(
+                    selectedChat.commercialStatus
+                  )}`}
                 >
-                  {selectedChat.isVip ? 'VIP' : 'Hacer VIP'}
-                </button>
+                  {selectedChat.commercialStatus}
+                </span>
               </div>
 
               {/* Atribución Meta / Campaña */}
@@ -703,11 +676,7 @@ export default function InboxView({
                 {selectedChat.tags.map((tag) => (
                   <span
                     key={tag}
-                    className={`rounded-md bg-surface-3 border border-white/[0.06] px-2 py-0.5 text-[11px] font-medium inline-flex items-center gap-1 ${
-                      tag === 'VIP' || tag === 'High Roller'
-                        ? 'text-gold border-gold/25'
-                        : 'text-text-2'
-                    }`}
+                    className="rounded-md bg-surface-3 border border-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-text-2 inline-flex items-center gap-1"
                   >
                     {tag}
                     <button
@@ -863,7 +832,7 @@ export default function InboxView({
               <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
                 <div>
                   <h3 className="font-headline text-[18px] font-semibold text-text-1">
-                    Cargar saldo VIP
+                    Cargar saldo
                   </h3>
                   <p className="text-[12px] text-text-2 mt-0.5">
                     Jugador: {selectedChat.clientName} ({selectedChat.trackingCode})

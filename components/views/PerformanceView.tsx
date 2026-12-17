@@ -103,7 +103,7 @@ export default function PerformanceView({
       accent: 'text-gold border-gold/30',
     },
     {
-      label: 'Recargas VIP',
+      label: 'Recargas',
       value: data.funnel.recharges,
       pct: `${Math.round((data.funnel.recharges / data.funnel.firstCharge) * 100)}%`,
       accent: 'text-emerald border-emerald/30',
@@ -119,7 +119,7 @@ export default function PerformanceView({
             Rendimiento & ROAS
           </h1>
           <p className="text-[13px] text-text-2 mt-0.5">
-            Atribución en tiempo real desde clics de campaña hasta recargas VIP
+            Atribución en tiempo real desde clics de campaña hasta recargas
             y eventos Meta CAPI.
           </p>
         </div>
@@ -127,7 +127,7 @@ export default function PerformanceView({
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Selector de red rápido */}
           <div className="inline-flex rounded-lg border border-white/[0.06] bg-surface-1 p-1 gap-1">
-            {(['all', 'Red Principal', 'VIP Norte'] as NetworkFilter[]).map(
+            {(['all', 'Red Principal', 'Red Norte'] as NetworkFilter[]).map(
               (net) => {
                 const active = networkFilter === net;
                 return (
@@ -242,7 +242,7 @@ export default function PerformanceView({
             <p className="font-kpi text-[20px] font-semibold text-text-1 tabular-nums mt-1">
               {formatMoney(data.bonuses, currency, usdRate)}
             </p>
-            <p className="text-[11px] text-text-3 mt-1">Fidelización VIP</p>
+            <p className="text-[11px] text-text-3 mt-1">Fidelización</p>
           </div>
 
           <div className="rounded-xl border border-white/[0.06] bg-surface-1 p-4">

@@ -6,17 +6,25 @@ export type NavSection =
   | 'lines'
   | 'agents'
   | 'plans'
-  | 'settings';
+  | 'settings'
+  | 'profile';
 
-export type NetworkFilter = 'all' | 'Red Principal' | 'VIP Norte';
+export type NetworkFilter = 'all' | 'Red Principal' | 'Red Norte';
 
 export type RoleView = 'Dueño' | 'Superagente' | 'Cajero';
 
-export type AgentAvailability = 'Disponible' | 'Ocupado' | 'Desconectado';
-
 export type ChatStatus = 'En atención' | 'Nuevo' | 'Pendiente' | 'Resuelto';
 
+export type CommercialStatus = 'Lead' | 'Venta';
+
 export type AdSource = 'IG Reels' | 'FB Ads' | 'Directo';
+
+export interface UserProfile {
+  name: string;
+  email: string;
+  emailConfirmed: boolean;
+  whatsapp: string;
+}
 
 export interface MessageReceiptEmbed {
   receiptId: string;
@@ -50,14 +58,13 @@ export interface ChatItem {
   initials: string;
   handle: string;
   phone: string;
-  network: 'Red Principal' | 'VIP Norte';
+  network: 'Red Principal' | 'Red Norte';
   lineName: string;
   assignedAgent: string;
   status: ChatStatus;
+  commercialStatus: CommercialStatus;
   unreadCount: number;
   unanswered: boolean;
-  hasCharge: boolean;
-  isVip: boolean;
   adSource: AdSource;
   campaignName: string;
   fbclid: string;
@@ -89,7 +96,7 @@ export interface ReceiptItem {
   chatId?: string;
   summaryAI: string;
   agentName: string;
-  network: 'Red Principal' | 'VIP Norte';
+  network: 'Red Principal' | 'Red Norte';
   lineName: string;
   amount: number | null;
   amountDisplay: string;
@@ -125,7 +132,7 @@ export interface TrackingEvent {
   metaCapiSent: boolean;
   metaEventName?: 'Lead' | 'Purchase' | 'Contact';
   fbclid: string;
-  network: 'Red Principal' | 'VIP Norte';
+  network: 'Red Principal' | 'Red Norte';
   lineName: string;
   dateGroup: string;
   timestamp: string;
@@ -141,7 +148,7 @@ export interface WhatsAppLine {
   id: string;
   name: string;
   phone: string;
-  network: 'Red Principal' | 'VIP Norte';
+  network: 'Red Principal' | 'Red Norte';
   provider: LineProvider;
   status: LineStatus;
   quality: LineQuality;
@@ -163,7 +170,7 @@ export interface AgentItem {
   name: string;
   handle: string;
   email: string;
-  network: 'Red Principal' | 'VIP Norte';
+  network: 'Red Principal' | 'Red Norte';
   role: RoleView;
   visibleLines: 'Todas' | string[];
   active: boolean;
@@ -212,6 +219,7 @@ export interface WhatsAppTemplate {
 export type AIModelId = 'fast-ocr' | 'precision-vision' | 'audit-pro';
 
 export interface CRMState {
+  userProfile: UserProfile;
   chats: ChatItem[];
   receipts: ReceiptItem[];
   trackingEvents: TrackingEvent[];

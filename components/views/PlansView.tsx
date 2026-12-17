@@ -57,7 +57,7 @@ export default function PlansView({
   const [addCustomOpen, setAddCustomOpen] = useState(false);
 
   const [sendQty, setSendQty] = useState('5');
-  const [sendRecipient, setSendRecipient] = useState('Sub-red VIP Norte');
+  const [sendRecipient, setSendRecipient] = useState('Sub-red Red Norte');
   const [customDays, setCustomDays] = useState('45');
 
   const handleSendSubmit = (e: React.FormEvent) => {

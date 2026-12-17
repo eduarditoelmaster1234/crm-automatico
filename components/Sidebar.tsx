@@ -18,22 +18,14 @@ import {
   Calculator,
   Crown,
 } from 'lucide-react';
-import {
-  NavSection,
-  NetworkFilter,
-  RoleView,
-  AgentAvailability,
-} from '@/lib/types';
+import { NavSection, NetworkFilter, UserProfile } from '@/lib/types';
 
 interface SidebarProps {
   activeSection: NavSection;
   onSelectSection: (section: NavSection) => void;
   networkFilter: NetworkFilter;
   onChangeNetwork: (network: NetworkFilter) => void;
-  roleView: RoleView;
-  onChangeRoleView: (role: RoleView) => void;
-  availability: AgentAvailability;
-  onChangeAvailability: (status: AgentAvailability) => void;
+  userProfile: UserProfile;
   unreadChatsCount: number;
   pendingReceiptsCount: number;
   problemLinesCount: number;
@@ -42,23 +34,21 @@ interface SidebarProps {
   onOpenRoasCalculator: () => void;
 }
 
-const NETWORK_OPTIONS: NetworkFilter[] = ['all', 'Red Principal', 'VIP Norte'];
-const ROLE_OPTIONS: RoleView[] = ['Dueño', 'Superagente', 'Cajero'];
-const AVAILABILITY_OPTIONS: AgentAvailability[] = [
-  'Disponible',
-  'Ocupado',
-  'Desconectado',
-];
+const NETWORK_OPTIONS: NetworkFilter[] = ['all', 'Red Principal', 'Red Norte'];
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'VC';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export default function Sidebar({
   activeSection,
   onSelectSection,
   networkFilter,
   onChangeNetwork,
-  roleView,
-  onChangeRoleView,
-  availability,
-  onChangeAvailability,
+  userProfile,
   unreadChatsCount,
   pendingReceiptsCount,
   problemLinesCount,
@@ -68,23 +58,15 @@ export default function Sidebar({
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [networkMenuOpen, setNetworkMenuOpen] = useState(false);
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
-  const [availMenuOpen, setAvailMenuOpen] = useState(false);
-
   const networkRef = useRef<HTMLDivElement>(null);
-  const roleRef = useRef<HTMLDivElement>(null);
-  const availRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
-      if (networkRef.current && !networkRef.current.contains(e.target as Node)) {
+      if (
+        networkRef.current &&
+        !networkRef.current.contains(e.target as Node)
+      ) {
         setNetworkMenuOpen(false);
-      }
-      if (roleRef.current && !roleRef.current.contains(e.target as Node)) {
-        setRoleMenuOpen(false);
-      }
-      if (availRef.current && !availRef.current.contains(e.target as Node)) {
-        setAvailMenuOpen(false);
       }
     }
     document.addEventListener('mousedown', handleOutside);
@@ -149,31 +131,11 @@ export default function Sidebar({
   const networkLabel =
     networkFilter === 'all' ? 'Todas las redes' : networkFilter;
 
-  const availDotClass =
-    availability === 'Disponible'
-      ? 'bg-emerald'
-      : availability === 'Ocupado'
-        ? 'bg-gold'
-        : 'bg-text-3';
-
-  const availTextClass =
-    availability === 'Disponible'
-      ? 'text-emerald'
-      : availability === 'Ocupado'
-        ? 'text-gold'
-        : 'text-text-2';
-
-  const currentUserName =
-    roleView === 'Dueño'
-      ? 'Franco Rinaldi'
-      : roleView === 'Superagente'
-        ? 'Carolina Méndez'
-        : 'Tomás Villalba';
-
-  const currentInitials =
-    roleView === 'Dueño' ? 'FR' : roleView === 'Superagente' ? 'CM' : 'TV';
-
-  const daysProgressPct = Math.min(100, Math.max(8, Math.round((availableDays / 30) * 100)));
+  const userInitials = getInitials(userProfile.name);
+  const daysProgressPct = Math.min(
+    100,
+    Math.max(8, Math.round((availableDays / 30) * 100))
+  );
 
   return (
     <aside
@@ -233,7 +195,7 @@ export default function Sidebar({
                       ? 'ALL'
                       : networkFilter === 'Red Principal'
                         ? 'RP'
-                        : 'VN'}
+                        : 'RN'}
                   </span>
                   <span className="text-[12px] font-medium text-text-1 truncate">
                     {networkLabel}
@@ -354,7 +316,7 @@ export default function Sidebar({
         </nav>
       </div>
 
-      {/* Bottom: Available Line-Days + Operator Profile */}
+      {/* Bottom: Available Line-Days + Clickable Profile Block */}
       <div className="p-3 border-t border-white/[0.06] flex flex-col gap-2.5 shrink-0">
         {!collapsed && (
           <div className="rounded-lg border border-white/[0.06] bg-surface-2 p-2.5 flex flex-col gap-2">
@@ -382,102 +344,32 @@ export default function Sidebar({
           </div>
         )}
 
-        <div
-          ref={availRef}
-          className={`relative flex items-center ${
+        <button
+          type="button"
+          onClick={() => onSelectSection('profile')}
+          title="Editar datos de cuenta"
+          className={`w-full rounded-lg p-1.5 flex items-center text-left transition-colors duration-150 ${
             collapsed ? 'justify-center' : 'gap-2.5'
+          } ${
+            activeSection === 'profile'
+              ? 'bg-surface-3 border border-gold/30'
+              : 'hover:bg-surface-2 border border-transparent'
           }`}
         >
-          <button
-            type="button"
-            onClick={() => setAvailMenuOpen((o) => !o)}
-            className="h-8 w-8 shrink-0 rounded-full bg-surface-3 border border-gold/30 flex items-center justify-center font-headline text-[12px] font-semibold text-gold hover:border-gold transition-colors"
-            title={`${currentUserName} · ${availability}`}
-          >
-            {currentInitials}
-          </button>
+          <span className="h-8 w-8 shrink-0 rounded-full bg-surface-3 border border-gold/35 flex items-center justify-center font-headline text-[12px] font-semibold text-gold">
+            {userInitials}
+          </span>
           {!collapsed && (
             <div className="min-w-0 flex-1">
               <p className="text-[12px] font-medium text-text-1 truncate">
-                {currentUserName}
+                {userProfile.name}
               </p>
-              <button
-                type="button"
-                onClick={() => setAvailMenuOpen((o) => !o)}
-                className={`text-[11px] font-medium ${availTextClass} flex items-center gap-1.5 hover:opacity-85 transition-opacity`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${availDotClass}`} />
-                <span>{availability}</span>
-              </button>
+              <p className="text-[11px] text-text-3 truncate">
+                {userProfile.email}
+              </p>
             </div>
           )}
-          {availMenuOpen && (
-            <div className="absolute bottom-10 left-0 w-44 z-40 rounded-lg border border-white/[0.1] bg-surface-2 py-1 shadow-2xl">
-              {AVAILABILITY_OPTIONS.map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => {
-                    onChangeAvailability(st);
-                    setAvailMenuOpen(false);
-                  }}
-                  className="w-full px-3 py-1.5 text-left text-[12px] flex items-center justify-between hover:bg-surface-3 text-text-1"
-                >
-                  <span className="flex items-center gap-2">
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        st === 'Disponible'
-                          ? 'bg-emerald'
-                          : st === 'Ocupado'
-                            ? 'bg-gold'
-                            : 'bg-text-3'
-                      }`}
-                    />
-                    {st}
-                  </span>
-                  {availability === st && (
-                    <Check className="w-3.5 h-3.5 text-gold" />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {!collapsed && (
-          <div ref={roleRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setRoleMenuOpen((o) => !o)}
-              className="w-full h-7 px-2.5 rounded-md border border-white/[0.06] bg-surface-2 hover:bg-surface-3 flex items-center justify-between transition-colors"
-            >
-              <span className="text-[11px] font-medium text-text-2 truncate">
-                Rol: <span className="text-text-1">{roleView}</span>
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-text-2 shrink-0" />
-            </button>
-            {roleMenuOpen && (
-              <div className="absolute bottom-8 left-0 right-0 z-40 rounded-lg border border-white/[0.1] bg-surface-2 py-1 shadow-2xl">
-                {ROLE_OPTIONS.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => {
-                      onChangeRoleView(r);
-                      setRoleMenuOpen(false);
-                    }}
-                    className="w-full px-2.5 py-1.5 text-left text-[12px] font-medium flex items-center justify-between hover:bg-surface-3 text-text-1"
-                  >
-                    <span>{r}</span>
-                    {roleView === r && (
-                      <Check className="w-3.5 h-3.5 text-gold" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        </button>
       </div>
     </aside>
   );
